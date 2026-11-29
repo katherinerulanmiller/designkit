@@ -446,7 +446,8 @@ $('scout-url').addEventListener('input', () => {
 });
 
 const hosting = document.documentElement.dataset.hosting;
-const publishedGallery = hosting === 'pages' || hosting === 'live';
+const savedSheet = new URLSearchParams(location.search).get('sheet');
+const publishedGallery = hosting === 'pages' || hosting === 'live' || savedSheet !== null;
 const visualComparison = createComparisonView($('visual-comparison'), el);
 let activeWebsiteScan = null;
 let revealWebsiteEvidence = null;
@@ -457,12 +458,25 @@ async function loadGallery() {
   const response = await fetch('gallery/catalog.json');
   if (!response.ok) throw new Error('Gallery unavailable');
   const catalog = await response.json();
-  const buttons = catalog.map(({slug, name}) => el('button', {type:'button',
-    onclick: () => openWebsiteScan('gallery/' + slug + '.json', null, true)}, name));
-  researchExamples.replaceChildren(...buttons);
+  const link = ({slug, name}) => el('a', {href:'?sheet=' + encodeURIComponent(slug),
+    'aria-current':slug === savedSheet ? 'page' : null}, name);
+  researchExamples.replaceChildren(...catalog.map(link));
+  if (savedSheet === null) return;
+  const entry = catalog.find(item => item.slug === savedSheet);
+  if (!entry) {
+    $('research-status').textContent = 'Choose an available saved sheet below.';
+    return;
+  }
+  if (entry.showcase) {
+    const nav = $('showcase-sheets');
+    nav.replaceChildren(...catalog.filter(item => item.showcase).map(link));
+    nav.hidden = false;
+  }
+  await openWebsiteScan('gallery/' + entry.slug + '.json', null, true);
 }
 if (publishedGallery) {
-  $('research-form').hidden = false;
+  $('research-form').hidden = savedSheet !== null;
+  if (savedSheet !== null) $('research-status').textContent = 'Opening saved sheet…';
   researchExamples.closest('details').open = true;
   researchExamples.closest('details').querySelector('summary').textContent = 'Explore a brand sheet';
   document.querySelector('.workspace-nav').hidden = true;
@@ -755,7 +769,11 @@ function renderWebsiteReference(pages, { example, warnings = [], unavailableView
   return sheets.length > 0;
 }
 
-$('reference-back').addEventListener('click', () => { setView(referenceOrigin); if (referenceOrigin === 'brief') goTo('sources'); });
+$('reference-back').addEventListener('click', () => {
+  if (savedSheet !== null) { location.assign(location.pathname); return; }
+  setView(referenceOrigin);
+  if (referenceOrigin === 'brief') goTo('sources');
+});
 $('reference-use').addEventListener('click', () => { setView('brief'); goTo('findings'); });
 
 $('scout-website').addEventListener('click', () => {
@@ -786,7 +804,7 @@ async function openWebsiteScan(endpoint, data, research = false) {
     scoutAttempted = true;
     goTo('findings');
   }
-  status.textContent = data?.review ? 'Capturing both views, then checking AI design notes…' : 'Scanning desktop and mobile…';
+  status.textContent = savedSheet !== null ? 'Opening saved sheet…' : data?.review ? 'Capturing both views, then checking AI design notes…' : 'Scanning desktop and mobile…';
   try {
     const response = await fetch(endpoint, data ? {
       method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data),
@@ -814,11 +832,22 @@ async function openWebsiteScan(endpoint, data, research = false) {
     $('show-design-notes').hidden = !(publishedGallery && body.analysis);
     $('reference-analysis').hidden = true;
     $('reference-claims').replaceChildren();
+    $('earlier-review').hidden = true;
+    $('earlier-review').open = false;
     renderWithheld();
     const available = renderWebsiteReference(body.pages, body);
     if (publishedGallery && body.analysis) {
       $('reference-analysis').hidden = false;
-      $('reference-analysis-status').textContent = 'Reviewed brand observations · Captured ' + body.date;
+      const decisions = body.analysis.decisions;
+      if (savedSheet !== null && Array.isArray(decisions)) {
+        const count = verdict => decisions.filter(item => item.verdict === verdict).length;
+        const counts = [count('approved') + ' approved', count('rejected') + ' rejected'];
+        if (count('unreviewed')) counts.push(count('unreviewed') + ' unreviewed');
+        $('show-design-notes').textContent = 'Reviewer decisions';
+        $('reference-analysis-status').textContent = 'Saved review · ' + counts.join(' · ');
+      } else {
+        $('reference-analysis-status').textContent = 'Reviewed brand observations · Captured ' + body.date;
+      }
       renderWithheld(body.analysis.decisions);
       const agents = body.analysis.agents;
       $('website-run').hidden = !Array.isArray(agents);
@@ -827,7 +856,16 @@ async function openWebsiteScan(endpoint, data, research = false) {
         $('reference-timeline').replaceChildren(...agents.map(agent =>
           el('li', {}, agent.agent + ' · ' + agent.status + (Number.isFinite(agent.ms) ? ' · ' + (agent.ms / 1000).toFixed(1) + ' s' : ''))));
         $('reference-timeline').hidden = false;
-        $('website-usage').textContent = body.analysis.approved + ' of ' + body.analysis.proposed + ' proposed observations published.';
+        const captureDate = savedSheet !== null && body.date ? ' Captured ' + body.date + ' (UTC).' : '';
+        $('website-usage').textContent = body.analysis.approved + ' of ' + body.analysis.proposed + ' proposed observations published.' + captureDate;
+      }
+      const earlier = savedSheet !== null && body.earlierReview;
+      if (earlier) {
+        const detail = $('earlier-review');
+        detail.replaceChildren(el('summary', {}, 'Earlier review · ' + earlier.rejected.length + ' rejected'),
+          ...earlier.rejected.map(item => el('p', {}, el('strong', {}, 'Rejected · ' + item.title), ' — ', item.explanation)),
+          el('a', {href:earlier.image, target:'_blank', rel:'noopener'}, 'View the earlier review'));
+        detail.hidden = false;
       }
       $('reference-claims').replaceChildren(...(body.analysis.notes || []).map(note => el('p', {class:'hint'}, note)), ...claimCards(body.analysis.claims));
     }
@@ -840,7 +878,7 @@ async function openWebsiteScan(endpoint, data, research = false) {
     }
   } catch (error) {
     status.textContent = (error.message || 'The website could not be inspected.') + (research ? '' : ' Continue to enter the basics, or go back to upload screenshots.');
-    if (research) {
+    if (research && savedSheet === null) {
       $('local-shot-option').open = true;
       if (error.code === 'SPOTIFY_SCREENSHOTS') {
         status.append(' ', el('a', {href:'https://developer.spotify.com/documentation/design', target:'_blank',
@@ -1179,7 +1217,10 @@ function setView(name) {
   if (name === 'feed') renderFeed();
   window.scrollTo({ top: 0 });
 }
-document.querySelectorAll('.topbar [data-view]').forEach((b) => b.addEventListener('click', () => setView(b.dataset.view)));
+document.querySelectorAll('.topbar [data-view]').forEach(b => b.addEventListener('click', () => {
+  if (savedSheet !== null && b.dataset.view === 'research') { location.assign(location.pathname); return; }
+  setView(b.dataset.view);
+}));
 $('btn-back').addEventListener('click', () => setView('brief'));
 
 let onScreen = null; // the kit on screen: { kit, brief, provided, posts }
@@ -1586,7 +1627,7 @@ $('kit-root').addEventListener('click', async (e) => {
 setView('research');
 const savedExamples = new Map([['risd-vision', 'RISD'], ['openstreetmap-vision', 'OpenStreetMap']]);
 const exampleId = new URLSearchParams(location.search).get('example');
-if (savedExamples.has(exampleId)) {
+if (savedSheet === null && savedExamples.has(exampleId)) {
   const referenceAtStart = activeWebsiteScan;
   const name = savedExamples.get(exampleId);
   fetch('examples/' + exampleId + '.json').then(response => {
@@ -1598,7 +1639,7 @@ if (savedExamples.has(exampleId)) {
 }
 restoreInputs();
 render();
-if (hosting === 'live') {
+if (hosting === 'live' && savedSheet === null) {
   fetch('/api/scout/research?capabilities=1').then(r => r.ok ? r.json() : {}).then(data => {
     $('review-opt-in').hidden = data.review !== true;
   }).catch(() => {});

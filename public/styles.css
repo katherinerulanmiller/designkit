@@ -564,7 +564,7 @@ body.in-extractor { --action: #191b19; --ink: #191b19; --muted: #585d58; --line:
 .example-disclosure > summary { display: flex; align-items: center; justify-content: space-between; padding: 14px 0; cursor: pointer; font-size: .94rem; }
 .example-disclosure > summary::after { content: '+'; }
 .example-disclosure[open] > summary::after { content: '−'; }
-#research-examples { display: flex; flex-wrap: wrap; gap: 4px 18px; }
+#research-examples, #showcase-sheets { display: flex; flex-wrap: wrap; gap: 4px 18px; }
 #research-examples button { font: inherit; color: var(--muted); background: transparent; border: 0; padding: 6px 0; cursor: pointer; text-underline-offset: 4px; }
 #research-examples button:hover { text-decoration: underline; color: var(--ink); }
 .sheet-tools { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 20px; margin: 12px 0 25px; }
@@ -678,7 +678,7 @@ button.overview-swatch { cursor:pointer; }
 
 .research-description { font-size:1.02rem; line-height:1.5; color:var(--muted); margin:0 0 1.4rem; }
 #research-examples { padding:0 0 13px; }
-#research-examples button { color:var(--ink); text-decoration:underline; text-underline-offset:3px; line-height:1.4; }
+#research-examples button, #research-examples a, #showcase-sheets a { color:var(--ink); padding:6px 0; text-decoration:underline; text-underline-offset:3px; line-height:1.4; }
 .saved-comparisons { border-top:1px solid var(--line); padding:17px 0 14px; gap:9px 20px; }
 .run-scanner-link { display:inline-block; color:var(--ink); margin:0 0 16px; font-size:.9rem; text-underline-offset:3px; }
 .shot-pair { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(200px,100%),1fr)); gap:14px; margin-top:16px; }
@@ -711,3 +711,8 @@ button.overview-swatch { cursor:pointer; }
 .overview-swatch small { font-size:.7rem; color:var(--muted); }
 
 @media (min-width:751px) { .scan-overview { grid-template-columns:minmax(260px,1fr) minmax(0,1.5fr); } .overview-facts { grid-area:1/1; } .scan-overview .capture-pair { grid-area:1/2; } }
+
+#showcase-sheets[hidden] { display:none; }
+#showcase-sheets a[aria-current=page] { font-weight:650; text-decoration:none; }
+#earlier-review summary { cursor:pointer; }
+#earlier-review a { color:inherit; }

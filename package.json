@@ -10,7 +10,7 @@
     "hopscotch:catalog": "node scripts/check-hopscotch.js --catalog-only",
     "check:hopscotch": "node scripts/check-hopscotch.js",
     "demo:gamma": "node scripts/demo-gamma.js",
-    "test": "node tests/integration/website-scout.test.mjs && node tests/unit/figma-import.test.mjs && node --test tests/unit/vercel-scan.test.mjs tests/unit/website-identity.test.mjs",
+    "test": "node tests/integration/website-scout.test.mjs && node tests/unit/figma-import.test.mjs && node --test tests/unit/vercel-scan.test.mjs tests/unit/website-identity.test.mjs tests/unit/saved-sheets.test.mjs",
     "build:pages": "node scripts/build-pages.mjs",
     "scan:sheet": "node scripts/scan-sheet.mjs"
   },

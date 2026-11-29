@@ -1,5 +1,23 @@
 [
   {
+    "slug": "bootstrap",
+    "name": "Bootstrap",
+    "url": "https://getbootstrap.com/",
+    "showcase": true
+  },
+  {
+    "slug": "govuk",
+    "name": "GOV.UK Design System",
+    "url": "https://design-system.service.gov.uk/",
+    "showcase": true
+  },
+  {
+    "slug": "css-zen-garden",
+    "name": "CSS Zen Garden",
+    "url": "https://csszengarden.com/",
+    "showcase": true
+  },
+  {
     "slug": "google",
     "name": "Google",
     "url": "https://www.google.com/"
