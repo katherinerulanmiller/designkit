@@ -2,7 +2,9 @@
 
 [Scan a website on DesignKit](https://designkit-sable.vercel.app/) · [GitHub Pages gallery](https://katherinerulanmiller.github.io/designkit/)
 
-DesignKit turns a website into a visual reference for designers. A browser measures the colors, rendered type, original marks, layout and components. Each swatch, font sample and layout observation links to its source. The measured kit can be downloaded for Figma or exported as CSS.
+Paste a website link into DesignKit to see what gives the page its look. It opens the page at computer and phone sizes and collects the colors, fonts, and logos it can find. Turn on AI notes and one helper picks out colors and lettering, another looks at how the page is arranged, and a third checks their notes against the page. You get a sheet with pictures and design details you can save.
+
+Click a swatch or type sample to see where it came from. You can download the screenshots, available marks, type samples, CSS, or a kit for Figma.
 
 The public GitHub Pages gallery contains real, dated brand sheets for Google, Python and The A11Y Project. Their recorded AI observations have already been checked against the cited measurements. Visitors can explore the evidence, download the kits, or sample the colors of their own desktop and mobile screenshots locally. Responsive screenshot review is an optional example under the gallery.
 
