@@ -125,6 +125,33 @@ try {
   assert.ok(dynamic.pages.every(p => p.reference.colors.some(c=>c.hex==='#123456' && c.uses.includes('Logo fill')) &&
     p.reference.logos.some(l=>l.label==='Measured' && l.image.startsWith('data:image/png'))));
   console.log('PASS  separate device documents render first-party page content and cite the visible wordmark fill');
+  const editorial = await scoutWebsite(base, {includeAbout:false, fetchResource:async url => {
+    if (url.pathname === '/robots.txt') return fixtures['/robots.txt'];
+    if (url.pathname === '/mark.svg' || url.pathname === '/person.svg') return fixtures['/mark.svg'];
+    return reply(`<style>.identity-logo::before{display:block;width:24px;height:24px;content:"";mask-image:url(/mark.svg);background:black}
+      main h2{font:38px Georgia} canvas{width:100px;height:60px}</style>
+      <header><h1><a href="/" class="identity-logo">Studio Club</a></h1></header>
+      <main><h2>The editorial heading</h2><img src="/person.svg" alt="Mark Dalgleish">
+      <img src="/mark.svg" alt="Studio logo"><canvas></canvas>
+      <script>fetch('/animation.wasm').catch(()=>{})</script></main>`);
+  }});
+  for (const page of editorial.pages) {
+    assert(page.reference.fonts.find(f => f.role === 'Heading').evidence.value.includes('38px'));
+    assert(page.reference.logos.some(l => l.label === 'Studio Club' && l.asset === base + '/mark.svg'));
+    assert(!page.reference.logos.some(l => l.label === 'Mark Dalgleish'));
+    assert(page.reference.colors.some(c => c.hex === '#152047' && c.uses.includes('Logo image')));
+    assert(editorial.warnings.some(w => w.includes(page.device) && w.includes('animated artwork')));
+  }
+  console.log('PASS  editorial headings, pseudo-element wordmarks, linked logo colors and blocked animation evidence');
+  const bindings = await capturePair(...Array(2).fill(`<style>[x-cloak]{display:none}</style>
+    <div><h1 style="font-size:42px">Original page</h1><p>A complete paragraph describing the project.</p></div><main style="margin-top:900px"><h2>More</h2><p>Features</p></main><nav x-show="open" x-cloak>Panel</nav>
+    <script>document.querySelector('nav').removeAttribute('x-cloak');new Function('return false')()</script>`));
+  assert.equal(bindings.pages.length, 2);
+  assert(bindings.pages.every(p => p.reference.fonts.find(f => f.role === 'Heading').evidence.value.includes('42px')));
+  assert(bindings.pages.every(p => p.reference.fonts.find(f => f.role === 'Body copy').evidence.box[1] < 900));
+  assert(bindings.pages.every(p => !p.reference.layout.some(e => e.label === 'nav')));
+  assert(bindings.warnings.filter(w => w.includes('interactive controls')).length === 2);
+  console.log('PASS  failed interactive bindings preserve the original closed controls in both views');
   const large = await scoutWebsite(base, {fetchResource:redirectFixture});
   assert.equal(large.pages[0].source, 'https://www.clubs.example/');
   assert.ok(large.pages[1].preview);
@@ -167,7 +194,10 @@ try {
   assert(hosted.pages.every(p => p.reference.logos.some(l => l.asset === 'https://static.clubs.example/mark.svg' && l.image === 'data:image/svg+xml;base64,' + fixtures['/mark.svg'].body.toString('base64') && l.backdrop === 'rgb(34, 51, 85)')));
   assert(hosted.warnings.some(w => w.includes('a stylesheet could not load')));
   console.log('PASS  delayed script content and first-party asset CSS appear in both captures while disallowed styles stay blocked');
+  const before = seen.length;
   const result = await scoutWebsite(base, { fetchResource });
+  assert.deepEqual(seen.slice(before, before + 3), ['/robots.txt', '/', '/']);
+  console.log('PASS  each viewport reserves its device-specific page before desktop loads heavy assets');
   assert.equal(result.pages.length, 3);
   assert.equal(result.pages[0].device, 'Desktop');
   assert.equal(result.pages[1].device, 'Mobile');

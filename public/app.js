@@ -709,6 +709,8 @@ function renderWebsiteReference(pages, { example, warnings = [], unavailableView
         example ? null : el('a', { href: source, target: '_blank', rel: 'noopener noreferrer' }, new URL(source).hostname)),
       ...unavailableViews.filter(view => view.label === label).map(view =>
         el('p', {class:'hint'}, view.device + ' view unavailable — ' + view.reason + '.')),
+      ...warnings.filter(w => w.startsWith(label + ' · ' + page.device + ':') && w.includes('animated artwork'))
+        .map(() => el('p', {class:'hint'}, 'The animated artwork may be missing from this screenshot.')),
       scanOverview(pages, index, id => selectViewport(id, true), clickEvidence),
       el('div', {class:'asset-links sheet-asset-links'},
         imageDownload(screenshot || preview, assetName(page) + '-screenshot', screenshot ? 'Download screenshot' : 'Download viewport screenshot'),
