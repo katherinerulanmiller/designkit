@@ -1,5 +1,5 @@
 import { createComparisonView } from './compare-view.js';
-import { designTokens } from './design-tokens.js';
+import { declaredFontNames, designTokens, renderedFontNames } from './design-tokens.js';
 import { PUBLIC_WEBSITE_EXAMPLES } from './website-examples.js';
 import { renderPost } from './post-render.js';
 import { renderBrandBoard } from './brand-board.js';
@@ -560,15 +560,44 @@ function markBackdrop(color) {
   return /^rgb\(\d+, \d+, \d+\)$/.test(color) ? 'background-color:' + color : null;
 }
 
+function assetName(page) {
+  return [new URL(page.source).hostname, page.label, page.device || 'Desktop'].join('-').toLowerCase().replace(/[^a-z0-9._-]+/g, '-');
+}
+
+function imageDownload(src, name, label) {
+  const mime = /^data:image\/(png|jpeg|svg\+xml|webp|gif|x-icon|vnd\.microsoft\.icon);base64,/i.exec(src || '')?.[1];
+  if (!mime) return null;
+  const ext = { jpeg: 'jpg', 'svg+xml': 'svg', 'x-icon': 'ico', 'vnd.microsoft.icon': 'ico' }[mime] || mime;
+  return el('a', { href: src, download: name + '.' + ext }, label);
+}
+
+function markLabel(logo) {
+  if (/icon/i.test(logo.label)) return 'Site icon';
+  if (logo.label === 'Social preview image') return 'Social preview';
+  return logo.asset ? 'Logo candidate' : 'Page mark';
+}
+
+function fontDisplay(font, shorten = false) {
+  const rendered = renderedFontNames(font);
+  if (rendered.length) return { name: rendered.join(', '), qualifier: '' };
+  const declared = declaredFontNames(font);
+  return {
+    name: (shorten ? declared.slice(0, 1) : declared).join(', ') || 'Name unavailable',
+    qualifier: declared.length ? ' · CSS stack' : '',
+  };
+}
+
 function scanOverview(pages, currentIndex, choose, showEvidence) {
   const page = pages[currentIndex];
   const siblings = pages.filter(p => p.source === page.source && p.label === page.label);
   const picks = siblings.filter(p => p.preview || p.screenshot).map(p => {
     const id = pages.indexOf(p);
+    const device = p.device || 'Desktop';
+    const dimensions = p.viewport ? `${p.viewport.width} × ${p.viewport.height}` : '';
     return el('button', { type: 'button', class: 'capture-choice', 'aria-pressed': String(id === currentIndex),
-      onclick: () => choose(id) },
-      el('span', {}, p.device || 'Desktop', p.viewport && el('small', {}, p.viewport.width + ' × ' + p.viewport.height)), el('img', { src: p.preview || p.screenshot,
-        alt: (p.device || 'Desktop') + ' capture of ' + new URL(p.source).hostname }));
+      'aria-label': [device + ' capture', dimensions].filter(Boolean).join(', '), onclick: () => choose(id) },
+      el('span', {}, device, dimensions && el('small', {}, dimensions)),
+      el('img', { src: p.preview || p.screenshot, alt: device + ' capture of ' + new URL(p.source).hostname }));
   });
   const palette = page.reference.colors.slice(0, 6).map(c => {
     const evidence = c.evidence?.[0];
@@ -578,15 +607,17 @@ function scanOverview(pages, currentIndex, choose, showEvidence) {
       el('i', { 'aria-hidden': 'true', style: 'background-color:' + (/^#[0-9a-f]{6}$/i.test(c.hex) ? c.hex : 'transparent') }),
       el('span', {}, c.hex), el('small', {}, uses));
   });
-  const logo = page.reference.logos.find(item => item.image && item.label !== 'Social preview image');
-  const logoLabel = logo && (/icon/i.test(logo.label) ? 'Site icon' : 'Page mark');
-  const types = page.reference.fonts.filter(f => f.rendered?.length);
+  const marks = page.reference.logos.filter(item => item.image && item.label !== 'Social preview image');
+  const logo = marks.find(item => !/icon/i.test(item.label)) || marks[0];
+  const types = page.reference.fonts.filter(f => f.specimen || renderedFontNames(f).length || declaredFontNames(f).length);
   const featured = ['Heading','Body copy','Link','Button','Page'].map(role => types.find(f => f.role === role)).filter(Boolean).slice(0, 2);
-  const specimens = featured.map(f => el('div', {class:'overview-type'},
-    f.specimen ? el('img', { src: f.specimen, alt: '', class: 'overview-specimen' }) : null,
-    el('div', {}, el('small', {}, f.role === 'Body copy' ? 'Body' : f.role),
-      el('button', {type:'button', class:'plain-control', disabled: !f.evidence,
-        onclick: () => f.evidence && showEvidence(f.evidence.id)}, f.rendered.join(', ')))));
+  const specimens = featured.map(f => {
+    const { name, qualifier } = fontDisplay(f, true);
+    return el('div', {class:'overview-type'},
+      f.specimen ? el('img', { src: f.specimen, alt: '', class: 'overview-specimen' }) : null,
+      el('div', {}, el('small', {}, (f.role === 'Body copy' ? 'Body' : f.role) + qualifier),
+        f.evidence ? el('button', {type:'button', class:'plain-control', onclick: () => showEvidence(f.evidence.id)}, name) : el('span', {}, name)));
+  });
   const headings = siblings.map(p => ({p, e:p.reference.fonts.find(f => f.role === 'Heading')?.evidence}))
     .map(({p,e}) => ({p,e,size:e?.value.match(/·\s*([\d.]+)px/)?.[1]})).filter(item => item.size);
   const compare = headings.length > 1 ? el('div', { class:'overview-size' }, el('h3', {}, 'Heading size'),
@@ -598,7 +629,8 @@ function scanOverview(pages, currentIndex, choose, showEvidence) {
     picks.length ? el('div', {class:'capture-pair'}, ...picks) : el('p',{class:'hint'},'No capture available.'),
     el('div', { class:'overview-facts' },
       el('h2', {class:'measurement-view'}, (page.device || 'Desktop') + ' measurements'),
-      logo && el('div', {class:'overview-mark'}, el('h3', {}, logoLabel), el('img', {src:logo.image, alt:logo.label, style:markBackdrop(logo.backdrop)})),
+      logo && el('figure', {class:'overview-mark'}, el('img', {src:logo.image, alt:logo.label, style:markBackdrop(logo.backdrop)}),
+        el('figcaption', {}, markLabel(logo), imageDownload(logo.image, assetName(page) + '-mark', 'Download image'))),
       palette.length ? el('div', {}, el('h3', {}, 'Colors'), el('div',{class:'overview-palette'},...palette)) : null,
       specimens.length ? el('div', {}, el('h3', {}, 'Type'), ...specimens) : null, compare,
       structureLinks.length ? el('div', {class:'overview-structure'}, el('h3', {}, 'Layout and components'), ...structureLinks) : null));
@@ -630,14 +662,22 @@ function renderWebsiteReference(pages, { example, warnings = [], unavailableView
         ? el('button', { type: 'button', class: 'swatch-button reference-evidence-link', 'aria-label': 'Show evidence for ' + hex,
           onclick: () => clickEvidence(evidence[0].id) }, swatch, hex) : el('figcaption', {}, swatch, hex), detail);
     });
-    const fonts = reference.fonts.map(({ role, rendered, declared, specimen, evidence }) => el('figure', { class: 'reference-font' },
-      renderImage(specimen, `${role} type specimen`, 'reference-specimen'),
-      el('figcaption', {}, el('small', {}, role + (rendered.length ? '' : ' · CSS declaration')),
-        evidenceButton(evidence, clickEvidence, rendered.length ? rendered.join(', ') : declared) ||
-          el('strong', {}, rendered.length ? rendered.join(', ') : declared))));
-    const logos = reference.logos.map(({ label: name, asset, image, backdrop }) => el('figure', { class: 'reference-logo' },
-      el('div', { class: 'reference-logo-art', style:markBackdrop(backdrop) }, renderImage(image, name)),
-      el('figcaption', {}, asset && !example ? el('a', { href: asset, target: '_blank', rel: 'noopener noreferrer' }, name === 'icon' ? 'Site icon' : name) : name)));
+    const fonts = reference.fonts.map(font => {
+      const { role, specimen, evidence } = font;
+      const { name, qualifier } = fontDisplay(font);
+      return el('figure', { class: 'reference-font' },
+        renderImage(specimen, `${role} type specimen`, 'reference-specimen'),
+        el('figcaption', {}, el('small', {}, role + qualifier),
+          evidenceButton(evidence, clickEvidence, name) || el('strong', {}, name),
+          imageDownload(specimen, assetName(page) + '-' + role.toLowerCase().replace(/[^a-z0-9]+/g, '-') + '-specimen', 'Download specimen')));
+    });
+    const logos = reference.logos.map((logo, i) => el('figure', { class: 'reference-logo' },
+      el('div', { class: 'reference-logo-art', style:markBackdrop(logo.backdrop) }, renderImage(logo.image, logo.label)),
+      el('figcaption', {}, el('strong', {}, markLabel(logo)),
+        el('div', { class: 'asset-links' },
+          imageDownload(logo.image, assetName(page) + '-mark-' + (i + 1), 'Download image'),
+          logo.asset && !example ? el('a', { href: logo.asset, target: '_blank', rel: 'noopener noreferrer' }, 'Source file') : null))));
+
     const layout = (reference.layout || []).map(item => el('figure', {},
       el('figcaption', {}, evidenceButton(item, clickEvidence, item.label), el('small', {}, item.value))));
     const evidence = [
@@ -656,6 +696,10 @@ function renderWebsiteReference(pages, { example, warnings = [], unavailableView
       ...unavailableViews.filter(view => view.label === label).map(view =>
         el('p', {class:'hint'}, view.device + ' view unavailable — ' + view.reason + '.')),
       scanOverview(pages, index, id => selectViewport(id, true), clickEvidence),
+      el('div', {class:'asset-links sheet-asset-links'},
+        imageDownload(screenshot || preview, assetName(page) + '-screenshot', screenshot ? 'Download screenshot' : 'Download viewport screenshot'),
+        css ? el('a', { class: 'token-download', href: 'data:text/css;charset=utf-8,' + encodeURIComponent(css),
+          download: assetName(page) + '.css' }, 'Download CSS tokens') : null),
       available && label === 'Home' ? el('div', { class: 'compare-launch' },
         el('button', { class: 'compare-open', type: 'button', 'aria-haspopup': 'dialog', onclick: () => visualComparison.open() },
           'Compare desktop and mobile'),
@@ -663,8 +707,6 @@ function renderWebsiteReference(pages, { example, warnings = [], unavailableView
       evidencePanel,
       warnings.length ? el('details', {class:'scan-notes'}, el('summary',{},'Capture notes'), ...warnings.map(w => el('p', {}, w))) : null,
       el('details', {class:'measurement-details'}, el('summary', {}, 'All measurements'),
-      css ? el('a', { class: 'token-download', href: 'data:text/css;charset=utf-8,' + encodeURIComponent(css),
-        download: [new URL(source).hostname, label, page.device || 'Desktop'].join('-').toLowerCase() + '.css' }, 'Download colors and type as CSS') : null,
       figureSection('Colors', colors, 'No opaque colors were measured.'),
       figureSection('Typography', fonts, 'No fonts were observed.'),
       figureSection('Logo candidates', logos, 'No logo image could be captured.'),
@@ -674,12 +716,14 @@ function renderWebsiteReference(pages, { example, warnings = [], unavailableView
           evidenceButton(item, clickEvidence, (item.text || item.kind) + ' · ' + item.value))) : null,
       el('section', { class: 'reference-section' },
         el('div', { class: 'reference-capture-head' }, el('h2', {}, 'Capture'),
-          screenshot && el('a', { class: 'link', href: screenshot, download: `designkit-${label.toLowerCase()}-${(page.device || 'desktop').toLowerCase()}.jpg` }, 'Download screenshot')),
+          imageDownload(screenshot || preview, assetName(page) + '-screenshot', 'Download image')),
         (preview || screenshot) ? el('div', { class: 'reference-capture', tabindex: '0', 'aria-label': `Scrollable ${label.toLowerCase()} screenshot` },
-          renderImage(preview || screenshot, `Screenshot of ${source}`)) : el('p', { class: 'hint' }, 'A screenshot was unavailable for this page.'))));
+          renderImage(screenshot || preview, `Screenshot of ${source}`)) : el('p', { class: 'hint' }, 'A screenshot was unavailable for this page.'))));
   });
   const exportPages = pages.filter(page => page.reference).map(({ source, label, device, viewport, preview, reference }) =>
-    ({ source, label, device, viewport, preview, reference }));
+    ({ source, label, device, viewport, preview, reference: {
+      ...reference, fonts: reference.fonts.map(font => ({ ...font, rendered: renderedFontNames(font) })),
+    } }));
   $('figma-menu').open = false;
   $('figma-menu').hidden = !exportPages.length;
   $('figma-download').onclick = () => {
@@ -770,10 +814,12 @@ async function openWebsiteScan(endpoint, data, research = false) {
     $('show-design-notes').hidden = !(publishedGallery && body.analysis);
     $('reference-analysis').hidden = true;
     $('reference-claims').replaceChildren();
+    renderWithheld();
     const available = renderWebsiteReference(body.pages, body);
     if (publishedGallery && body.analysis) {
       $('reference-analysis').hidden = false;
       $('reference-analysis-status').textContent = 'Reviewed brand observations · Captured ' + body.date;
+      renderWithheld(body.analysis.decisions);
       const agents = body.analysis.agents;
       $('website-run').hidden = !Array.isArray(agents);
       if (Array.isArray(agents)) {
@@ -828,6 +874,14 @@ $('sheet-question-form').addEventListener('submit', event => {
 $('show-design-notes').addEventListener('click', () => $('reference-analysis-status').focus());
 $('analyze-website').addEventListener('click', () => runWebsiteAnalysis());
 
+function renderWithheld(decisions = []) {
+  const list = $('website-withheld');
+  const withheld = decisions.filter(item => ['rejected', 'unreviewed'].includes(item.verdict));
+  list.hidden = withheld.length === 0;
+  list.replaceChildren(...withheld.map(item =>
+    el('li', {}, `${item.verdict === 'rejected' ? 'Rejected' : 'Unreviewed'} · ${item.title}`)));
+}
+
 function claimCards(claims) {
   return claims.map(claim => el('article', { class: 'reference-claim' }, claim.agent ? el('small', {class:'hint'}, claim.agent) : null, el('h3', {}, claim.title), el('p', {}, claim.explanation),
           ...claim.evidenceIds.map((id, index) => {
@@ -847,6 +901,7 @@ async function runWebsiteAnalysis(question = '') {
   button.disabled = true;
   $('sheet-question-submit').disabled = true;
   $('website-usage').textContent = '';
+  renderWithheld();
   $('website-run').open = true;
   $('reference-analysis').hidden = false;
   claims.replaceChildren();
@@ -887,6 +942,7 @@ async function runWebsiteAnalysis(question = '') {
         if (usage.inputTokens !== null && usage.outputTokens !== null) parts.push(usage.inputTokens + ' tokens in', usage.outputTokens + ' out');
         $('website-usage').textContent = parts.join(' · ');
       }
+      renderWithheld(job.result.decisions);
       claims.replaceChildren(...job.result.notes.map(note => el('p', { class: 'hint' }, note)), ...claimCards(job.result.claims));
       return;
     }
