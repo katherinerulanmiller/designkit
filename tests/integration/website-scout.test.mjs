@@ -152,6 +152,10 @@ try {
   assert(bindings.pages.every(p => !p.reference.layout.some(e => e.label === 'nav')));
   assert(bindings.warnings.filter(w => w.includes('interactive controls')).length === 2);
   console.log('PASS  failed interactive bindings preserve the original closed controls in both views');
+  const prose = await capturePair(...Array(2).fill(`<main><p style="font-size:48px">Open source</p>
+    <p style="margin-top:1000px;font-size:18px">Here is the explanatory paragraph just beyond the first screen.</p></main>`));
+  assert(prose.pages.every(p => p.reference.fonts.find(f => f.role === 'Body copy').evidence.value.includes('18px')));
+  console.log('PASS  body type cites editorial prose even when the only visible paragraph is a display title');
   const large = await scoutWebsite(base, {fetchResource:redirectFixture});
   assert.equal(large.pages[0].source, 'https://www.clubs.example/');
   assert.ok(large.pages[1].preview);
