@@ -107,8 +107,9 @@ try {
   const hosted = await scoutWebsite(base, {includeAbout:false, fetchResource:async url => {
     assetsSeen.push(url.href);
     if (url.pathname === '/robots.txt') return fixtures['/robots.txt'];
-    if (url.href === base + '/') return reply('<link rel="stylesheet" href="https://static.clubs.example/brand.css"><link rel="stylesheet" href="https://static.clubs.example/private/test.css"><div id="app"></div><script src="https://static.clubs.example/app.js"></script>');
-    if (url.href === 'https://static.clubs.example/brand.css') return reply('h1 { color: #137647 }', 'text/css');
+    if (url.href === base + '/') return reply('<link rel="stylesheet" href="https://static.clubs.example/brand.css"><link rel="stylesheet" href="https://static.clubs.example/private/test.css"><header style="background:#235"><a class="logo" href="/">Club</a></header><div id="app"></div><script src="https://static.clubs.example/app.js"></script>');
+    if (url.href === 'https://static.clubs.example/brand.css') return reply('h1 { color: #137647 } .logo { display:block; width:60px; height:18px; background-image:url(/mark.svg) }', 'text/css');
+    if (url.href === 'https://static.clubs.example/mark.svg') return fixtures['/mark.svg'];
     if (url.href === 'https://static.clubs.example/app.js') return reply('setTimeout(() => { document.querySelector("#app").innerHTML = "<h1>Site identity</h1><button>Register for meetings</button>"; }, 800);', 'application/javascript');
     return reply('', 'text/plain',404);
   }});
@@ -116,6 +117,7 @@ try {
   assert(assetsSeen.includes('https://static.clubs.example/robots.txt'));
   assert(hosted.pages.every(p => p.reference.colors.some(c => c.hex === '#137647') &&
     p.reference.controls.some(c => c.text === 'Register for meetings')));
+  assert(hosted.pages.every(p => p.reference.logos.some(l => l.asset === 'https://static.clubs.example/mark.svg' && l.image === 'data:image/svg+xml;base64,' + fixtures['/mark.svg'].body.toString('base64') && l.backdrop === 'rgb(34, 51, 85)')));
   assert(hosted.warnings.some(w => w.includes('a stylesheet could not load')));
   console.log('PASS  delayed script content and first-party asset CSS appear in both captures while disallowed styles stay blocked');
   const result = await scoutWebsite(base, { fetchResource });

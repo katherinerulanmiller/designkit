@@ -556,6 +556,10 @@ for (const [id, device] of [['local-shot', 'Desktop'], ['mobile-shot', 'Mobile']
   });
 }
 
+function markBackdrop(color) {
+  return /^rgb\(\d+, \d+, \d+\)$/.test(color) ? 'background-color:' + color : null;
+}
+
 function scanOverview(pages, currentIndex, choose, showEvidence) {
   const page = pages[currentIndex];
   const siblings = pages.filter(p => p.source === page.source && p.label === page.label);
@@ -594,7 +598,7 @@ function scanOverview(pages, currentIndex, choose, showEvidence) {
     picks.length ? el('div', {class:'capture-pair'}, ...picks) : el('p',{class:'hint'},'No capture available.'),
     el('div', { class:'overview-facts' },
       el('h2', {class:'measurement-view'}, (page.device || 'Desktop') + ' measurements'),
-      logo && el('div', {class:'overview-mark'}, el('h3', {}, logoLabel), el('img', {src:logo.image, alt:logo.label})),
+      logo && el('div', {class:'overview-mark'}, el('h3', {}, logoLabel), el('img', {src:logo.image, alt:logo.label, style:markBackdrop(logo.backdrop)})),
       palette.length ? el('div', {}, el('h3', {}, 'Colors'), el('div',{class:'overview-palette'},...palette)) : null,
       specimens.length ? el('div', {}, el('h3', {}, 'Type'), ...specimens) : null, compare,
       structureLinks.length ? el('div', {class:'overview-structure'}, el('h3', {}, 'Layout and components'), ...structureLinks) : null));
@@ -631,8 +635,8 @@ function renderWebsiteReference(pages, { example, warnings = [], canCompare = fa
       el('figcaption', {}, el('small', {}, role + (rendered.length ? '' : ' · CSS declaration')),
         evidenceButton(evidence, clickEvidence, rendered.length ? rendered.join(', ') : declared) ||
           el('strong', {}, rendered.length ? rendered.join(', ') : declared))));
-    const logos = reference.logos.map(({ label: name, asset, image }) => el('figure', { class: 'reference-logo' },
-      el('div', { class: 'reference-logo-art' }, renderImage(image, name)),
+    const logos = reference.logos.map(({ label: name, asset, image, backdrop }) => el('figure', { class: 'reference-logo' },
+      el('div', { class: 'reference-logo-art', style:markBackdrop(backdrop) }, renderImage(image, name)),
       el('figcaption', {}, asset && !example ? el('a', { href: asset, target: '_blank', rel: 'noopener noreferrer' }, name === 'icon' ? 'Site icon' : name) : name)));
     const layout = (reference.layout || []).map(item => el('figure', {},
       el('figcaption', {}, evidenceButton(item, clickEvidence, item.label), el('small', {}, item.value))));
