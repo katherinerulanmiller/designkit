@@ -7,12 +7,15 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=1.1">
+  <link rel="stylesheet" href="styles.css?v=1.5">
 </head>
 <body>
   <header class="topbar">
-    <button type="button" class="wordmark" data-view="research" aria-label="DesignKit home">DesignKit</button>
+    <button type="button" class="wordmark" data-view="research" aria-label="DesignKit home"><span class="brand-symbol" aria-hidden="true"><i></i><i></i><i></i></span>DesignKit</button>
     <nav class="steps" aria-label="Sections">
+      <button type="button" id="open-board" aria-haspopup="dialog" aria-controls="personal-board">My board</button>
+      <a class="library-jump" href="#sheet-library">Sheet library</a>
+      <button type="button" id="reference-back" class="plain-control">New scan</button>
       <button type="button" data-view="reference" id="tab-website-sheet" hidden>Latest result</button>
       <details class="workspace-nav"><summary>Brand tools</summary>
         <div><button type="button" data-view="brief">Brief</button>
@@ -24,25 +27,22 @@
 
   <main>
     <section id="view-research" aria-labelledby="research-title">
-      <div class="research-intro">
-        <h1 id="research-title">Website to design kit.</h1>
-        <p class="research-description">Discover the colors, type, marks and components behind a website.</p>
-        <form id="research-form" novalidate>
-          <label class="sr-only" for="research-url">Website URL</label>
-          <div class="research-entry">
-            <input id="research-url" type="url" required maxlength="1000" placeholder="Website URL" autocomplete="url" autocapitalize="none" spellcheck="false">
-            <button id="research-submit" class="primary" type="submit">Extract</button>
-          </div>
-          <label id="review-opt-in" class="hint" hidden><input id="review-scan" type="checkbox"> Include AI design notes from measured styles</label>
-        </form>
-        <p id="research-status" role="status"></p>
-      </div>
-      <details class="example-disclosure"><summary>Examples</summary><div id="research-examples"></div><div class="saved-comparisons"><span>Reviewed comparisons</span>
-        <a href="?example=risd-vision">RISD</a><a href="?example=openstreetmap-vision">OpenStreetMap</a>
-      </div></details>
-      <details class="example-disclosure screenshot-option" id="local-shot-option"><summary>Use screenshots</summary>
-        <p class="hint">Add either view or both. Images stay on this device. Swatches come from the pixels.</p>
-        <div class="shot-pair">
+      <div class="research-hero">
+        <div class="research-intro">
+          <h1 id="research-title">Websites, <br>unpacked.</h1>
+          <p class="research-description">Explore a website’s colors, fonts, and logos. Save what you like to your board.</p>
+          <form id="research-form" novalidate>
+            <label class="sr-only" for="research-url">Website URL</label>
+            <div class="research-entry">
+              <input id="research-url" type="url" required maxlength="1000" placeholder="Paste a website URL" autocomplete="url" autocapitalize="none" spellcheck="false">
+              <button id="research-submit" class="primary" type="submit">Extract</button>
+            </div>
+            <label id="review-opt-in" title="Send measured website styles to the AI reviewer" hidden><input id="review-scan" type="checkbox"> Include AI notes</label>
+          </form>
+          <p id="research-status" role="status"></p>
+          <details class="screenshot-option" id="local-shot-option"><summary>Use screenshots instead</summary>
+            <p class="hint">Add a desktop or mobile screenshot to sample its colors on this device.</p>
+            <div class="shot-pair">
           <div><label class="upload-tile" for="local-shot">
             <span class="upload-view">Desktop</span><span class="upload-action"><i aria-hidden="true">+</i><span>Add screenshot</span></span>
             <input id="local-shot" type="file" aria-label="Choose desktop screenshot" accept="image/png,image/jpeg,image/webp">
@@ -52,7 +52,33 @@
             <input id="mobile-shot" type="file" aria-label="Choose mobile screenshot" accept="image/png,image/jpeg,image/webp">
           </label><div id="mobile-shot-result" aria-live="polite"></div></div>
         </div>
-      </details>
+          </details>
+        </div>
+        <a class="featured-sheet" href="?sheet=google" aria-label="Open Google's saved brand sheet">
+          <div class="specimen-stage" aria-hidden="true">
+            <div class="specimen-back"><img src="gallery/previews/google.jpg" alt=""></div>
+            <div class="specimen-paper">
+              <div class="specimen-head"><span>Brand sheet</span><span>google.com</span></div>
+              <div class="specimen-mark"><img src="gallery/previews/google-mark.png" alt=""></div>
+              <div class="specimen-inks">
+                <span style="--swatch:#3186FF">3186FF</span><span style="--swatch:#FC413D">FC413D</span><span style="--swatch:#FFBE00">FFBE00</span><span style="--swatch:#00AF57">00AF57</span>
+              </div>
+            </div>
+          </div>
+          <div class="featured-caption"><span>Featured sheet</span><strong>Open Google</strong></div>
+        </a>
+      </div>
+      <section id="sheet-library" tabindex="-1" aria-labelledby="library-title">
+        <div class="library-heading"><h2 id="library-title">Sheet library</h2>
+          <button type="button" id="gallery-toggle" aria-controls="research-examples" aria-expanded="false" hidden>Show all sheets</button>
+        </div>
+        <div id="research-examples"></div>
+        <p id="gallery-status" role="status"></p>
+        <div class="library-foot"><span>Desktop &amp; mobile comparisons</span>
+          <a href="?example=risd-vision">RISD</a><a href="?example=openstreetmap-vision">OpenStreetMap</a>
+        </div>
+        <details id="other-sites" hidden><summary>More sites to scan</summary><div></div></details>
+      </section>
     </section>
 
     <!-- BRIEF: one question per screen -->
@@ -303,20 +329,24 @@
     </section>
 
     <section id="view-reference" hidden>
+      <header class="sheet-mast">
+        <div><p id="sheet-kind">Brand sheet</p><h1 id="sheet-title"></h1><div id="sheet-source"></div></div>
+        <div class="kit-export">
+          <button type="button" id="figma-download">Download Figma kit</button>
+          <details id="figma-menu"><summary>Import help</summary><div class="figma-options">
+            <p>In Figma desktop, choose Plugins → Development → New plugin. Choose Design and Run once. Replace its code.js with the importer.</p>
+            <a href="designkit-import.js" download="code.js">Download importer</a>
+            <p>Run your plugin and choose your .designkit.json file.</p>
+          </div></details>
+        </div>
+      </header>
       <div class="sheet-tools">
-        <button type="button" id="reference-back" class="plain-control">New scan</button>
+        <div id="sheet-devices" role="group" aria-label="Measurements by viewport"></div>
         <label id="reference-viewport-control" hidden><span class="sr-only">Viewport</span><select id="reference-viewport" aria-label="Viewport"></select></label>
+        <button type="button" id="pick-detail" class="plain-control" hidden>Pick a detail</button>
         <button type="button" id="ask-website" class="plain-control" aria-controls="sheet-question-form" aria-expanded="false" hidden>Ask this sheet</button>
         <button type="button" id="analyze-website" class="plain-control" hidden>Explain design</button>
         <button type="button" id="show-design-notes" class="plain-control" aria-controls="reference-analysis" hidden>Design notes</button>
-        <details id="figma-menu"><summary>Figma</summary><div class="figma-options">
-          <button type="button" class="plain-control" id="figma-download">Download kit</button>
-          <details><summary>Set up importer</summary>
-            <p>In Figma desktop, choose Plugins → Development → New plugin. Choose Design and Run once. Replace its code.js with the file below.</p>
-            <a href="designkit-import.js" download="code.js">Download importer</a>
-            <p>Run your plugin, then choose the downloaded kit.</p>
-          </details>
-        </div></details>
         <button type="button" id="reference-use" class="plain-control">Use in brief</button>
       </div>
       <form id="sheet-question-form" class="sheet-question" hidden>
@@ -337,11 +367,37 @@
         <details id="website-run"><summary>Run details</summary>
           <ol id="reference-timeline" class="pipeline" hidden></ol>
           <p id="website-usage" class="hint"></p>
+          <ul id="website-withheld" class="hint" hidden></ul>
         </details>
         <div id="reference-claims"></div>
+        <details id="earlier-review" hidden></details>
       </section>
+      <nav id="showcase-sheets" aria-label="Saved brand sheets" hidden></nav>
     </section>
 
+    <p id="board-notice" class="sr-only" role="status"></p>
+    <dialog id="personal-board" aria-labelledby="board-title">
+      <header class="board-header"><div><h2 id="board-title">My board</h2><p>Saved in this browser.</p></div>
+        <button type="button" class="board-close">Close</button></header>
+      <div class="clip-tools">
+        <details><summary>Clip from a website</summary>
+          <p>Unzip the clipper. In Chrome, open <code>chrome://extensions</code>, turn on Developer mode, and choose <strong>Load unpacked</strong>. Select the unzipped folder.</p>
+          <a href="designkit-clipper.zip" download>Download Chrome clipper</a>
+          <p>On a webpage, click DesignKit Clipper, then the detail you like. Review the crop here and choose <strong>Save to board</strong>.</p>
+        </details>
+        <label class="clip-file">Import clip<input type="file" id="clip-file" accept=".json,application/json"></label>
+      </div>
+      <p id="clip-status" role="status"></p>
+      <div id="clip-review" hidden>
+        <img alt="Selected website detail">
+        <div><strong></strong><small></small><p></p><button type="button" class="primary">Save to board</button>
+          <button type="button" class="discard-clip plain-control">Discard</button></div>
+      </div>
+      <label class="sr-only" for="board-search">Search your board</label>
+      <input type="search" id="board-search" placeholder="Search by site, color, or font">
+      <p class="board-status" role="status"></p>
+      <div class="board-grid"></div>
+    </dialog>
     <dialog id="visual-comparison" aria-labelledby="compare-title">
       <div class="compare-content">
         <header class="compare-header"><div><p class="compare-source"></p><h2 id="compare-title">Desktop vs mobile</h2></div>
@@ -406,6 +462,6 @@
     </section>
   </main>
 
-  <script type="module" src="app.js?v=1.1"></script>
+  <script type="module" src="app.js?v=1.5"></script>
 </body>
 </html>
