@@ -307,6 +307,7 @@
         <label id="reference-viewport-control" hidden><span class="sr-only">Viewport</span><select id="reference-viewport" aria-label="Viewport"></select></label>
         <button type="button" id="ask-website" class="plain-control" aria-controls="sheet-question-form" aria-expanded="false" hidden>Ask this sheet</button>
         <button type="button" id="analyze-website" class="plain-control" hidden>Explain design</button>
+        <button type="button" id="show-design-notes" class="plain-control" aria-controls="reference-analysis" hidden>Design notes</button>
         <details id="figma-menu"><summary>Figma</summary><div class="figma-options">
           <button type="button" class="plain-control" id="figma-download">Download kit</button>
           <details><summary>Set up importer</summary>
@@ -329,6 +330,7 @@
         </div>
         <small class="hint">Uses Hopscotch credits. Sends your question and measured values.</small>
       </form>
+      <div id="website-reference"></div>
       <section id="reference-analysis" class="k-section" aria-label="Website analysis" hidden>
         <p id="reference-analysis-status" role="status" tabindex="-1"></p>
         <details id="website-run"><summary>Run details</summary>
@@ -337,7 +339,6 @@
         </details>
         <div id="reference-claims"></div>
       </section>
-      <div id="website-reference"></div>
     </section>
 
     <dialog id="visual-comparison" aria-labelledby="compare-title">
