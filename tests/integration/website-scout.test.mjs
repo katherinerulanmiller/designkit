@@ -24,9 +24,10 @@ const fetchResource = async (url) => {
 try {
   assert.deepEqual(readableFontNames([
     {familyName: '.\x7f', postScriptName:'', glyphCount: 4},
-    {familyName: '.\x7f', postScriptName:'Example-Regular', glyphCount: 3},
+    {familyName: '.\x7f', postScriptName:'å½¿', glyphCount: 3},
+    {familyName: '仿宋', glyphCount: 2},
     {familyName: 'Unused', glyphCount: 0},
-  ]), ['Example-Regular']);
+  ]), ['仿宋']);
   const pageWithModernColors = await scoutWebsite(base, {includeAbout:false, fetchResource: async url =>
     url.pathname === '/robots.txt' ? fixtures['/robots.txt'] : reply(
       '<style>h1{color:oklch(from #3355aa l c h);font-size:32px} h2{font-size:12px} button{background:color(srgb 0 1 0)} main{background:color(srgb 1 0 1 / .5)}</style>' +
