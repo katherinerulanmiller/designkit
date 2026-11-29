@@ -1,9 +1,11 @@
+import {captureFrames, cropImage, intersection} from './capture-detail.js';
+
 // All hit targets use the same CSS-pixel coordinate system as the captured page.
 export function detailPicker(page, el, board) {
   const {reference} = page;
-  const full = !page.preview;
-  const [width, height] = full ? (page.size || []) : [page.viewport?.width, page.viewport?.height];
-  if (!(width > 0 && height > 0) || !(page.preview || page.screenshot)) return null;
+  const capture = captureFrames(page)[0];
+  if (!capture) return null;
+  const [, , width, height] = capture.box;
   const measured = [
     ...(reference.controls || []),
     ...(reference.colors || []).flatMap(color => color.evidence || []),
@@ -12,16 +14,12 @@ export function detailPicker(page, el, board) {
   ];
   const regions = [];
   for (const item of measured) {
-    if (!item?.box) continue;
-    const [left, top, w, h] = item.box;
-    const x = Math.max(0, left), y = Math.max(0, top);
-    const right = Math.min(width, left+w), bottom = Math.min(height, top+h);
-    if (right <= x || bottom <= y) continue;
-    regions.push({item, x, y, w:right-x, h:bottom-y});
+    const region = intersection(item?.box, capture);
+    if (region) regions.push({item, ...region});
   }
   if (!regions.length) return null;
   return () => {
-    const image = el('img', {src:page.preview || page.screenshot, alt:'Captured '+(page.device || 'Desktop')+' webpage'});
+    const image = el('img', {src:capture.src, alt:'Captured '+(page.device || 'Desktop')+' webpage'});
     const outline = el('span', {class:'pick-outline', hidden:'', 'aria-hidden':'true'});
     const frame = el('div', {class:'pick-frame'},image,outline);
     const steps = el('p', {role:'status',class:'pick-status'}, 'Click a detail in the screenshot or choose it from the list.');
@@ -57,13 +55,9 @@ export function detailPicker(page, el, board) {
       try {
         await image.decode();
         if (selection!==version || !dialog.open) return;
-        const sx=image.naturalWidth/width, sy=image.naturalHeight/height;
-        const scale=Math.min(1,900/(w*sx),540/(h*sy));
-        const crop=document.createElement('canvas');
-        crop.width=Math.max(1,Math.round(w*sx*scale));crop.height=Math.max(1,Math.round(h*sy*scale));
-        crop.getContext('2d').drawImage(image,x*sx,y*sy,w*sx,h*sy,0,0,crop.width,crop.height);
+        const crop = cropImage(image, capture, region);
         const pin=board.saveButton(page,{kind:'Detail',key:[item.id,item.value,x,y,w,h],
-          title,detail:item.value || '',image:crop.toDataURL('image/png'),dimensions:Math.round(w)+' × '+Math.round(h)+' px'});
+          title,detail:item.value || '',image:crop,dimensions:Math.round(w)+' × '+Math.round(h)+' px'});
         if (pin) actions.replaceChildren(pin);
       } catch {steps.textContent='The screenshot could not be opened. Close and try again.';}
     }

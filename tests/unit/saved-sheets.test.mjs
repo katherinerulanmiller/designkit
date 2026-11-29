@@ -161,3 +161,58 @@ test('a personal board preserves selected assets from different sites and search
   assert.deepEqual(errors,[]);
   assert.deepEqual(unexpected,[]);
 });
+
+test('a font opens its real capture with measured CSS and saves the same pixels', async t => {
+  const {page, host, root, unexpected} = await openGallery(t);
+  const record = JSON.parse(await readFile(new URL('gallery/bootstrap.json', root)));
+  const heading = record.pages[0].reference.fonts.find(font => font.role === 'Heading');
+  await page.context().grantPermissions(['clipboard-read','clipboard-write'], {origin:host});
+  await page.goto(host + '/?sheet=bootstrap#heading');
+  const dialog = page.getByRole('dialog', {name:'Heading'});
+  await dialog.getByRole('link', {name:'Download crop'}).waitFor();
+  assert.match(await dialog.innerText(), /Rendered font\nGeist/);
+  assert.match(await dialog.innerText(), /Declared in CSS \(partial\)/);
+  assert.match(await dialog.locator('dd').nth(1).innerText(), /^Geist,/);
+  assert(!(await dialog.locator('dd').nth(1).innerText()).includes('Noto Color'));
+  const crop = await dialog.locator('figure img').getAttribute('src');
+  assert.notEqual(crop, heading.specimen);
+  assert.equal(await dialog.getByRole('link', {name:'Download crop'}).getAttribute('href'), crop);
+  assert.equal(await dialog.locator('figure img').evaluate(async img => { await img.decode(); return img.naturalWidth; }), heading.evidence.box[2]);
+  await dialog.getByRole('button', {name:'Copy CSS'}).click();
+  const css = await page.evaluate(() => navigator.clipboard.readText());
+  const declared = await dialog.locator('dd').nth(1).innerText();
+  assert(css.includes('font-family: ' + declared + ';'));
+  const sheetCSS = await page.locator('.website-sheet:visible .token-download').getAttribute('href');
+  assert(decodeURIComponent(sheetCSS).includes('--font-heading: ' + declared + ';'));
+  assert.match(css, /font-size: [\d.]+px;/);
+  assert.match(css, /font-weight: \d+;/);
+  await dialog.locator('.pin-action').click();
+  await page.keyboard.press('Escape');
+  await page.getByRole('button', {name:'My board (1)', exact:true}).click();
+  assert.equal(await page.locator('.board-pin img').getAttribute('src'), crop);
+  await page.keyboard.press('Escape');
+  await page.setViewportSize({width:320,height:750});
+  await page.goto(host + '/?sheet=govuk');
+  const sheet = page.locator('.website-sheet:visible');
+  await sheet.locator('.heading-sizes button').filter({hasText:'Mobile'}).click();
+  await dialog.getByRole('link', {name:'Download crop'}).waitFor();
+  assert.match(await dialog.innerText(), /Mobile/);
+  assert.equal(await dialog.locator('dd').first().innerText(), 'Unverified');
+  assert.match(await dialog.locator('dd').nth(1).innerText(), /GDS Transport/);
+  assert(await dialog.evaluate(d => d.scrollWidth <= d.clientWidth));
+  await page.keyboard.press('Escape');
+  await sheet.locator('.type-evidence[data-role="Link"]').click();
+  await page.getByRole('dialog', {name:'Link'}).getByRole('link', {name:'Download crop'}).waitFor();
+  assert.deepEqual(unexpected, []);
+});
+
+test('capture geometry handles scaled and unavailable mobile viewports', async () => {
+  const {captureFrames, intersection} = await import('../../public/capture-detail.js');
+  const mobile = {device:'Mobile',viewport:{width:390,height:844}, size:[980,3200], preview:'preview', screenshot:'full'};
+  assert.equal(captureFrames(mobile)[0].src,'full');
+  assert.deepEqual(captureFrames({...mobile,screenshot:null}),[]);
+  const frames = captureFrames({...mobile,previewBox:[0,100,980,2120]});
+  assert.deepEqual(intersection([190,240,300,45],frames[0]), {x:190,y:140,w:300,h:45});
+  assert.equal(intersection([0,-100,40,20],frames[0]),null);
+  assert.deepEqual(intersection([10,2190,200,100],frames[0]), {x:10,y:2090,w:200,h:30});
+});

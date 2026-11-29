@@ -70,6 +70,26 @@ try {
   assert.equal(frames[1].preview, aligned.pages.find(p => p.device === 'Mobile').preview);
   assert.equal(comparisonFrames(aligned.pages.map(p => ({...p,comparisonAnchor:null}))),null);
   console.log('PASS  sheet and comparison both show the actual first viewport above a later heading');
+  const wrapped = await scoutWebsite(base, {includeAbout:false, fetchResource: async url => url.pathname === '/robots.txt' ?
+    fixtures['/robots.txt'] : reply('<meta name="viewport" content="width=device-width, initial-scale=1">' +
+      '<style>h2{font:16px Arial}h2 span{font:700 36px Georgia;color:#2948ba}.skip{position:absolute;top:-320px}</style>' +
+      '<main><a class="skip" href="#main">Skip</a><h1 style="position:absolute;width:1px;height:1px;overflow:hidden">Hidden</h1>' +
+      '<h2><span>Making the Web<br>Accessible</span></h2><a href="/">Visible link</a></main>')});
+  for (const page of wrapped.pages) {
+    const heading = page.reference.fonts.find(f => f.role === 'Heading');
+    assert.match(heading.evidence.value, /36px · weight 700/);
+    assert.equal(heading.evidence.sampleText, 'Making the Web Accessible');
+    assert.match(heading.declared, /Georgia/);
+    const paint = page.reference.colors.find(c => c.hex === '#2948BA');
+    assert.deepEqual(paint.evidence.find(e => e.label === 'Heading text').box, heading.evidence.box);
+    assert(heading.rendered.includes('Georgia'));
+    assert(heading.evidence.box[2] < page.viewport.width);
+    assert(heading.evidence.box[3] >= 72);
+    assert(heading.declaredComplete);
+    assert.equal(page.reference.fonts.find(f => f.role === 'Link').evidence.sampleText, 'Visible link');
+    assert.deepEqual(page.previewBox, [0, 0, page.viewport.width, page.viewport.height]);
+  }
+  console.log('PASS  heading type follows visible nested lettering and link samples skip offscreen text');
   const items = [{id:'1',parts:[{id:'m1',text:'Three columns with a small globe.'}]}];
   const check = (quote,status) => ({partId:'m1',quote,status,evidence:'Seen in mobile header.'});
   const audit = checks => ({reviews:[{id:'1',location:'same',change:'visible',checks}]});
