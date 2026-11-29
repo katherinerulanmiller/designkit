@@ -445,7 +445,8 @@ $('scout-url').addEventListener('input', () => {
   $('source-scout-status').textContent = instagram ? 'For Instagram, upload a screenshot of your grid or posts below.' : '';
 });
 
-const publishedGallery = document.documentElement.dataset.hosting === 'pages';
+const hosting = document.documentElement.dataset.hosting;
+const publishedGallery = hosting === 'pages' || hosting === 'live';
 const visualComparison = createComparisonView($('visual-comparison'), el);
 let activeWebsiteScan = null;
 let revealWebsiteEvidence = null;
@@ -461,14 +462,11 @@ async function loadGallery() {
   researchExamples.replaceChildren(...buttons);
 }
 if (publishedGallery) {
-  $('research-form').hidden = true;
+  $('research-form').hidden = false;
   researchExamples.closest('details').open = true;
   researchExamples.closest('details').querySelector('summary').textContent = 'Explore a brand sheet';
   document.querySelector('.workspace-nav').hidden = true;
   $('reference-back').textContent = 'All sheets';
-  const sourceLink = el('a', {href:'https://github.com/katherinerulanmiller/designkit#run-the-full-scanner',
-    class:'run-scanner-link'}, 'Scan another website with the full app');
-  researchExamples.after(sourceLink);
   loadGallery().catch(() => { $('research-status').textContent = 'The gallery could not load. Refresh to try again.'; });
 } else {
   PUBLIC_WEBSITE_EXAMPLES.forEach(([name], index) => {
@@ -481,7 +479,15 @@ $('research-form').addEventListener('submit', event => {
   const url = $('research-url').value.trim();
   const field = $('research-url');
   if (url && !/^[a-z][a-z0-9+.-]*:/i.test(url)) field.value = 'https://' + url;
-  if (field.reportValidity()) openWebsiteScan('/api/scout/research', { url: field.value.trim() }, true);
+  if (!field.reportValidity()) return;
+  const website = field.value.trim();
+  if (hosting === 'pages') {
+    location.assign('https://designkit-sable.vercel.app/#' + new URLSearchParams({scan:website}));
+    return;
+  }
+  const request = {url:website};
+  if (hosting === 'live' && $('review-scan').checked) request.review = true;
+  openWebsiteScan('/api/scout/research', request, true);
 });
 const viewportSelect = $('reference-viewport');
 const exampleSelect = $('website-example');
@@ -763,7 +769,7 @@ async function openWebsiteScan(endpoint, data, research = false) {
       $('reference-analysis').hidden = false;
       $('reference-analysis-status').textContent = 'Reviewed brand observations · Captured ' + body.date;
       $('website-run').hidden = true;
-      $('reference-claims').replaceChildren(...claimCards(body.analysis.claims));
+      $('reference-claims').replaceChildren(...(body.analysis.notes || []).map(note => el('p', {class:'hint'}, note)), ...claimCards(body.analysis.claims));
     }
     if (research && !available) status.textContent = 'No design evidence was available for this website.';
     const atSource = research ? !$('view-research').hidden :
@@ -1516,5 +1522,16 @@ if (savedExamples.has(exampleId)) {
 }
 restoreInputs();
 render();
+if (hosting === 'live') {
+  fetch('/api/scout/research?capabilities=1').then(r => r.ok ? r.json() : {}).then(data => {
+    $('review-opt-in').hidden = data.review !== true;
+  }).catch(() => {});
+  const incoming = new URLSearchParams(location.hash.slice(1)).get('scan');
+  if (incoming && incoming.length <= 1000) {
+    history.replaceState(null,'',location.pathname + location.search);
+    $('research-url').value = incoming;
+    $('research-form').requestSubmit();
+  }
+}
 if (!publishedGallery) loadStatus();
 if (logo) extractColors(logo.dataUrl).then((c) => { logoColors = c; render(); }).catch(() => {});

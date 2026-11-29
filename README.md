@@ -1,6 +1,6 @@
 # DesignKit
 
-[Open DesignKit](https://katherinerulanmiller.github.io/designkit/)
+[Scan a website on DesignKit](https://designkit-sable.vercel.app/) · [GitHub Pages gallery](https://katherinerulanmiller.github.io/designkit/)
 
 DesignKit turns a website into a visual reference for designers. A browser measures the colors, rendered type, original marks, layout and components. Each swatch, font sample and layout observation links to its source. The measured kit can be downloaded for Figma or exported as CSS.
 
@@ -8,7 +8,11 @@ The public GitHub Pages gallery contains real, dated brand sheets for Google, Py
 
 ## Run the full scanner
 
-For a new website, clone this repository and start the Node app. GitHub Pages serves the gallery. The full app runs Chromium and an Express server.
+Visitors can paste a public URL into the Vercel app without signing in. The GitHub Pages URL field opens the same live scanner. Vercel renders the homepage’s HTML and CSS in two viewports with page scripts disabled. Script-drawn content may be missing. Each visitor’s scan returns to their browser and is not added to the public gallery.
+
+The optional **Include AI design notes** checkbox appears only when the production project has a private HOPSCOTCH_API_KEY environment variable. It sends measured values to the two analysts and the evidence reviewer. Public examples already contain recorded, reviewed observations. Configure the variable in Vercel and redeploy to enable new reviews.
+
+For the interactive local app, clone this repository and start the Node server.
 
 ```sh
 npm ci

@@ -6,3 +6,5 @@ scan-output/
 .hopscotch-check.json
 logs/
 .DS_Store
+
+.vercel/

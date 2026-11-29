@@ -1,0 +1,10 @@
+.git
+.github
+.env*
+.google-token.json
+.hopscotch-check.json
+logs
+dist
+node_modules
+scan-output
+tests

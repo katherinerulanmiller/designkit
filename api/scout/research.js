@@ -1,0 +1,75 @@
+import { gzipSync } from 'node:zlib';
+import { chromium } from 'playwright';
+import serverChromium from '@sparticuz/chromium';
+import { scoutWebsite } from '../../lib/website-scout.js';
+
+let binary;
+let running = false;
+
+async function launchHostedBrowser(options) {
+  if (!process.env.VERCEL || process.platform !== 'linux') return chromium.launch(options);
+  binary ??= serverChromium.executablePath().catch(error => { binary = undefined; throw error; });
+  const executablePath = await binary;
+  // Only the font and library paths belong in the isolated browser process.
+  const env = {...options.env};
+  for (const name of ['FONTCONFIG_PATH', 'LD_LIBRARY_PATH']) {
+    if (process.env[name]) env[name] = process.env[name];
+  }
+  return chromium.launch({...options, executablePath, env, chromiumSandbox: false, timeout: 15000,
+    args: [...options.args, '--no-zygote', '--disable-dev-shm-usage', '--disable-gpu']});
+}
+
+export function hostedScanPayload(scan) {
+  const pages = scan.pages.map(({comparisonRegions, ...page}) => page);
+  const warnings = [...scan.warnings];
+  const result = {publicReference:true, pages, warnings, date:scan.date, analysis:scan.analysis};
+  let body = gzipSync(JSON.stringify(result));
+  if (body.length > 4_300_000) {
+    for (const page of pages) page.screenshot = null;
+    warnings.push('The full-page images exceeded the hosting limit. The viewport previews and measurements are available.');
+    body = gzipSync(JSON.stringify(result));
+  }
+  if (body.length > 4_300_000) throw new Error('This sheet is too large to return. Try a smaller page on the same site.');
+  return body;
+}
+
+export default async function handler(req, res) {
+  res.setHeader('Cache-Control','private, no-store');
+  function fail(status, message) { return res.status(status).json({error:{message}}); }
+  if (req.method === 'GET' && req.query?.capabilities === '1') {
+    return res.status(200).json({review:Boolean(process.env.HOPSCOTCH_API_KEY)});
+  }
+  if (req.method !== 'POST') {
+    res.setHeader('Allow','GET, POST');
+    return fail(405,'Use the website URL field to scan a page.');
+  }
+  if (!req.headers['content-type']?.startsWith('application/json')) return fail(415,'Send a JSON website URL.');
+  const url = req.body?.url;
+  if (typeof url !== 'string' || !url.trim() || url.length > 1000) return fail(400,'Enter a public website URL.');
+  if (running) return fail(429,'Another scan is running. Try again in a moment.');
+  running = true;
+  try {
+    const scan = await scoutWebsite(url, {includeAbout:false, launchBrowser:launchHostedBrowser, allowPageScripts:false});
+    if (req.body.review === true && process.env.HOPSCOTCH_API_KEY) {
+      try {
+        const {analyzeWebsite, referenceEvidence} = await import('../../lib/website-analysis.js');
+        const model = {model:'anthropic/claude-sonnet-5-5', structuredMode:'json_schema'};
+        const reviewer = {model:'anthropic/claude-haiku-5-5', structuredMode:'json_schema'};
+        const {claims, notes} = await analyzeWebsite(referenceEvidence(scan.pages), model, reviewer, () => {});
+        scan.analysis = {claims, notes};
+        scan.date = new Date().toISOString().slice(0,10);
+      } catch {
+        scan.warnings.push('AI review did not finish. The measurements are available.');
+      }
+    }
+    const payload = hostedScanPayload(scan);
+    res.setHeader('Content-Type','application/json; charset=utf-8');
+    res.setHeader('Content-Encoding','gzip');
+    return res.status(200).end(payload);
+  } catch (error) {
+    const message = error.message?.split('\n')[0] || '';
+    const readable = /^(?:Enter |Use screenshots|Apple’s|The (?:site|website|About|captured|mobile)|This (?:address|page|sheet)|No visible|Website download|A (?:font|site resource))/.test(message);
+    if (!readable) console.error('Hosted scanner stage:', error.name, /launch|\.so|executable|chromium|spawn/i.test(message) ? 'browser startup' : 'page capture');
+    return fail(422, readable ? message : 'The hosted browser could not capture this page. Try another URL or add a screenshot.');
+  } finally { running = false; }
+}

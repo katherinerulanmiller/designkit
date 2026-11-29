@@ -1,0 +1,12 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": null,
+  "buildCommand": "node scripts/build-pages.mjs --live",
+  "outputDirectory": "dist",
+  "functions": {
+    "api/scout/research.js": {
+      "maxDuration": 240,
+      "includeFiles": "node_modules/@sparticuz/chromium/bin/**"
+    }
+  }
+}
