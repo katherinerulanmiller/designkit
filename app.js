@@ -737,7 +737,7 @@ async function openWebsiteScan(endpoint, data, research = false) {
     } : undefined);
     const body = await response.json();
     if (!response.ok) throw new Error(body.error?.message || 'The website could not be inspected.');
-    status.textContent = body.example || body.publicReference ? 'Reference sheet ready.' : [body.findings.length ? 'Review and keep the website findings you want to use.' :
+    status.textContent = research || body.example || body.publicReference ? 'Reference sheet ready.' : [body.findings.length ? 'Review and keep the website findings you want to use.' :
       'No website branding was found.', ...body.warnings].join(' ');
     if (!research) {
       $('site-scout-pages').replaceChildren(...body.pages.filter((page) => page.screenshot).map((page) =>
