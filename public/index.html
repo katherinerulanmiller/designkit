@@ -7,12 +7,13 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=1.1">
+  <link rel="stylesheet" href="styles.css?v=1.2">
 </head>
 <body>
   <header class="topbar">
-    <button type="button" class="wordmark" data-view="research" aria-label="DesignKit home">DesignKit</button>
+    <button type="button" class="wordmark" data-view="research" aria-label="DesignKit home"><span class="brand-symbol" aria-hidden="true"><i></i><i></i><i></i></span>DesignKit</button>
     <nav class="steps" aria-label="Sections">
+      <a class="library-jump" href="#sheet-library">Sheet library</a>
       <button type="button" data-view="reference" id="tab-website-sheet" hidden>Latest result</button>
       <details class="workspace-nav"><summary>Brand tools</summary>
         <div><button type="button" data-view="brief">Brief</button>
@@ -24,25 +25,22 @@
 
   <main>
     <section id="view-research" aria-labelledby="research-title">
-      <div class="research-intro">
-        <h1 id="research-title">Website to design kit.</h1>
-        <p class="research-description">Get colors, type, marks and screenshots from a URL.</p>
-        <form id="research-form" novalidate>
-          <label class="sr-only" for="research-url">Website URL</label>
-          <div class="research-entry">
-            <input id="research-url" type="url" required maxlength="1000" placeholder="Website URL" autocomplete="url" autocapitalize="none" spellcheck="false">
-            <button id="research-submit" class="primary" type="submit">Extract</button>
-          </div>
-          <label id="review-opt-in" class="hint" hidden><input id="review-scan" type="checkbox"> Include AI design notes from measured styles</label>
-        </form>
-        <p id="research-status" role="status"></p>
-      </div>
-      <details class="example-disclosure"><summary>Examples</summary><div id="research-examples"></div><div class="saved-comparisons"><span>Reviewed comparisons</span>
-        <a href="?example=risd-vision">RISD</a><a href="?example=openstreetmap-vision">OpenStreetMap</a>
-      </div></details>
-      <details class="example-disclosure screenshot-option" id="local-shot-option"><summary>Use screenshots</summary>
-        <p class="hint">Add either view or both. Images stay on this device. Swatches come from the pixels.</p>
-        <div class="shot-pair">
+      <div class="research-hero">
+        <div class="research-intro">
+          <h1 id="research-title">Websites, <br>unpacked.</h1>
+          <p class="research-description">Turn a website into a visual reference of its colors, fonts, and logos.</p>
+          <form id="research-form" novalidate>
+            <label class="sr-only" for="research-url">Website URL</label>
+            <div class="research-entry">
+              <input id="research-url" type="url" required maxlength="1000" placeholder="Paste a website URL" autocomplete="url" autocapitalize="none" spellcheck="false">
+              <button id="research-submit" class="primary" type="submit">Extract</button>
+            </div>
+            <label id="review-opt-in" title="Send measured website styles to the AI reviewer" hidden><input id="review-scan" type="checkbox"> Include AI notes</label>
+          </form>
+          <p id="research-status" role="status"></p>
+          <details class="screenshot-option" id="local-shot-option"><summary>Use screenshots instead</summary>
+            <p class="hint">Add a desktop or mobile screenshot to sample its colors on this device.</p>
+            <div class="shot-pair">
           <div><label class="upload-tile" for="local-shot">
             <span class="upload-view">Desktop</span><span class="upload-action"><i aria-hidden="true">+</i><span>Add screenshot</span></span>
             <input id="local-shot" type="file" aria-label="Choose desktop screenshot" accept="image/png,image/jpeg,image/webp">
@@ -52,7 +50,33 @@
             <input id="mobile-shot" type="file" aria-label="Choose mobile screenshot" accept="image/png,image/jpeg,image/webp">
           </label><div id="mobile-shot-result" aria-live="polite"></div></div>
         </div>
-      </details>
+          </details>
+        </div>
+        <a class="featured-sheet" href="?sheet=google" aria-label="Open Google's saved brand sheet">
+          <div class="specimen-stage" aria-hidden="true">
+            <div class="specimen-back"><img src="gallery/previews/google.jpg" alt=""></div>
+            <div class="specimen-paper">
+              <div class="specimen-head"><span>Brand sheet</span><span>google.com</span></div>
+              <div class="specimen-mark"><img src="gallery/previews/google-mark.png" alt=""></div>
+              <div class="specimen-inks">
+                <span style="--swatch:#3186FF">3186FF</span><span style="--swatch:#FC413D">FC413D</span><span style="--swatch:#FFBE00">FFBE00</span><span style="--swatch:#00AF57">00AF57</span>
+              </div>
+            </div>
+          </div>
+          <div class="featured-caption"><span>Featured sheet</span><strong>Open Google</strong></div>
+        </a>
+      </div>
+      <section id="sheet-library" tabindex="-1" aria-labelledby="library-title">
+        <div class="library-heading"><h2 id="library-title">Sheet library</h2>
+          <button type="button" id="gallery-toggle" aria-controls="research-examples" aria-expanded="false" hidden>Show all sheets</button>
+        </div>
+        <div id="research-examples"></div>
+        <p id="gallery-status" role="status"></p>
+        <div class="library-foot"><span>Desktop &amp; mobile comparisons</span>
+          <a href="?example=risd-vision">RISD</a><a href="?example=openstreetmap-vision">OpenStreetMap</a>
+        </div>
+        <details id="other-sites" hidden><summary>More sites to scan</summary><div></div></details>
+      </section>
     </section>
 
     <!-- BRIEF: one question per screen -->
@@ -409,6 +433,6 @@
     </section>
   </main>
 
-  <script type="module" src="app.js?v=1.1"></script>
+  <script type="module" src="app.js?v=1.2"></script>
 </body>
 </html>

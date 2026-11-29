@@ -460,7 +460,26 @@ async function loadGallery() {
   const catalog = await response.json();
   const link = ({slug, name}) => el('a', {href:'?sheet=' + encodeURIComponent(slug),
     'aria-current':slug === savedSheet ? 'page' : null}, name);
-  researchExamples.replaceChildren(...catalog.map(link));
+  const tiles = catalog.map(({slug, name, url, palette}) => {
+    const host = new URL(url).hostname.replace(/^www\./, '');
+    const colors = (palette || []).filter(hex => /^#[a-f0-9]{6}$/i.test(hex));
+    return el('a', {class:'library-sheet', href:'?sheet=' + encodeURIComponent(slug), 'aria-label':name},
+      el('div', {class:'library-preview', style:'--tint:' + (colors[0] || '#888888')},
+        el('img', {src:'gallery/previews/' + encodeURIComponent(slug) + '.jpg', alt:'', width:640, height:436, loading:'lazy'})),
+      el('div', {class:'library-meta'}, el('strong', {}, name),
+        el('span', {class:'library-colors', 'aria-hidden':'true'}, ...colors.map(color => el('i', {style:'background:' + color})))),
+      el('small', {}, host));
+  });
+  const toggle = $('gallery-toggle');
+  function showSheets(all) {
+    tiles.forEach((tile, index) => { tile.hidden = !all && index >= 3; });
+    toggle.setAttribute('aria-expanded', String(all));
+    toggle.textContent = all ? 'Show fewer' : 'View all ' + tiles.length;
+  }
+  showSheets(false);
+  researchExamples.replaceChildren(...tiles);
+  toggle.hidden = tiles.length <= 3;
+  toggle.onclick = () => showSheets(toggle.getAttribute('aria-expanded') !== 'true');
   if (savedSheet === null) return;
   const entry = catalog.find(item => item.slug === savedSheet);
   if (!entry) {
@@ -477,17 +496,16 @@ async function loadGallery() {
 if (publishedGallery) {
   $('research-form').hidden = savedSheet !== null;
   if (savedSheet !== null) $('research-status').textContent = 'Opening saved sheet…';
-  researchExamples.closest('details').open = true;
-  researchExamples.closest('details').querySelector('summary').textContent = 'Explore a brand sheet';
   document.querySelector('.workspace-nav').hidden = true;
   $('reference-back').textContent = 'All sheets';
-  loadGallery().catch(() => { $('research-status').textContent = 'The gallery could not load. Refresh to try again.'; });
 } else {
+  $('other-sites').hidden = false;
   PUBLIC_WEBSITE_EXAMPLES.forEach(([name], index) => {
-    researchExamples.append(el('button', {type:'button', onclick: () =>
+    $('other-sites').querySelector('div').append(el('button', {type:'button', onclick: () =>
       openWebsiteScan('/api/scout/references/' + index, null, true)}, name === 'Apple' ? 'Apple · screenshots' : name));
   });
 }
+loadGallery().catch(() => { $('gallery-status').textContent = 'The saved sheets could not load. Refresh to try again.'; });
 $('research-form').addEventListener('submit', event => {
   event.preventDefault();
   const url = $('research-url').value.trim();
@@ -795,7 +813,7 @@ async function openWebsiteScan(endpoint, data, research = false) {
   const button = $('scout-website');
   const exampleButton = $('scan-website-example');
   if (button.disabled) return;
-  const researchButtons = [$('research-submit'), ...researchExamples.children];
+  const researchButtons = [$('research-submit'), ...$('other-sites').querySelectorAll('button')];
   researchButtons.forEach(control => { control.disabled = true; });
   const status = research ? $('research-status') : $('site-scout-status');
   button.disabled = true;
@@ -1210,6 +1228,7 @@ function setView(name) {
   }
   ['research', 'brief', 'reference', 'kit', 'feed'].forEach((v) => { $(`view-${v}`).hidden = v !== name; });
   document.querySelector('.progress').hidden = name !== 'brief';
+  document.body.classList.toggle('on-home', name === 'research');
   document.body.classList.toggle('in-flow', name === 'brief');
   document.body.classList.toggle('in-extractor', name === 'research' || name === 'reference');
   document.querySelectorAll('.topbar [data-view]').forEach((b) => {

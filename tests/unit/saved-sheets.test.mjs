@@ -14,6 +14,9 @@ test('shareable examples load saved captures and review decisions without a scan
     const request = route.request();
     const {origin, pathname} = new URL(request.url());
     if (origin !== host) return route.abort();
+    if (pathname === '/api/scout/research' && new URL(request.url()).search === '?capabilities=1' && request.method() === 'GET') {
+      return route.fulfill({json:{review:true}});
+    }
     if (request.method() !== 'GET' || pathname.startsWith('/api/')) {
       unexpected.push(request.method() + ' ' + pathname);
       return route.abort();
@@ -50,5 +53,27 @@ test('shareable examples load saved captures and review decisions without a scan
   assert.match(page.url(), /sheet=govuk/);
   await page.goto(host + '/?sheet=unknown#scan=https%3A%2F%2Fexample.org%2F');
   await page.getByText('Choose an available saved sheet below.').waitFor();
+  await page.setViewportSize({width:390,height:844});
+  await page.goto(host);
+  const tiles = page.locator('#research-examples a:visible');
+  await tiles.first().waitFor();
+  assert.equal(await page.locator('#review-scan').isChecked(), false);
+  assert.equal(await tiles.count(), 3);
+  const toggle = page.locator('#gallery-toggle');
+  await toggle.click();
+  assert.equal(await toggle.getAttribute('aria-expanded'), 'true');
+  assert.equal(await tiles.count(), 6);
+  for (const img of await tiles.locator('img').all()) {
+    await img.scrollIntoViewIfNeeded();
+    await img.evaluate(element => element.decode());
+  }
+  await toggle.click();
+  assert.equal(await tiles.count(), 3);
+  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
+  await page.locator('#local-shot-option summary').click();
+  assert.equal(await page.locator('#local-shot').isVisible(), true);
+  await page.locator('.featured-sheet').click();
+  await page.locator('.website-sheet:visible').waitFor();
+  assert.match(page.url(), /sheet=google/);
   assert.deepEqual(unexpected, []);
 });

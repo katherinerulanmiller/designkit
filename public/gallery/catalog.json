@@ -3,33 +3,64 @@
     "slug": "bootstrap",
     "name": "Bootstrap",
     "url": "https://getbootstrap.com/",
-    "showcase": true
+    "showcase": true,
+    "palette": [
+      "#7740FF",
+      "#171A1D",
+      "#FFF6D3"
+    ]
   },
   {
     "slug": "govuk",
     "name": "GOV.UK Design System",
     "url": "https://design-system.service.gov.uk/",
-    "showcase": true
+    "showcase": true,
+    "palette": [
+      "#1D70B8",
+      "#0B0C0C",
+      "#00FFE0"
+    ]
   },
   {
     "slug": "css-zen-garden",
     "name": "CSS Zen Garden",
     "url": "https://csszengarden.com/",
-    "showcase": true
+    "showcase": true,
+    "palette": [
+      "#325050",
+      "#809B7E",
+      "#0D8BA1"
+    ]
   },
   {
     "slug": "google",
     "name": "Google",
-    "url": "https://www.google.com/"
+    "url": "https://www.google.com/",
+    "palette": [
+      "#3186FF",
+      "#FC413D",
+      "#FFBE00",
+      "#00AF57"
+    ]
   },
   {
     "slug": "python",
     "name": "Python",
-    "url": "https://www.python.org/"
+    "url": "https://www.python.org/",
+    "palette": [
+      "#2B5B84",
+      "#FFD343",
+      "#444444"
+    ]
   },
   {
     "slug": "a11y",
     "name": "The A11Y Project",
-    "url": "https://www.a11yproject.com/"
+    "url": "https://www.a11yproject.com/",
+    "palette": [
+      "#00260F",
+      "#FB37FF",
+      "#F1CBE6"
+    ]
   }
 ]
