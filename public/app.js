@@ -600,7 +600,7 @@ function imageDownload(src, name, label) {
   const mime = /^data:image\/(png|jpeg|svg\+xml|webp|gif|x-icon|vnd\.microsoft\.icon);base64,/i.exec(src || '')?.[1];
   if (!mime) return null;
   const ext = { jpeg: 'jpg', 'svg+xml': 'svg', 'x-icon': 'ico', 'vnd.microsoft.icon': 'ico' }[mime] || mime;
-  return el('a', { href: src, download: name + '.' + ext }, label);
+  return el('a', { href: src, download: name + '.' + ext }, label || 'Download ' + ext.toUpperCase());
 }
 
 function markLabel(logo) {
@@ -609,66 +609,92 @@ function markLabel(logo) {
   return logo.asset ? 'Logo candidate' : 'Page mark';
 }
 
-function fontDisplay(font, shorten = false) {
-  const rendered = renderedFontNames(font);
-  if (rendered.length) return { name: rendered.join(', '), qualifier: '' };
-  const declared = declaredFontNames(font);
-  return {
-    name: (shorten ? declared.slice(0, 1) : declared).join(', ') || 'Name unavailable',
-    qualifier: declared.length ? ' · CSS stack' : '',
-  };
+function sheetPalette(page, example, showEvidence) {
+  const {colors} = page.reference;
+  const tokens = designTokens(page, example);
+  const swatches = colors.map(color => {
+    const proof = color.evidence?.[0];
+    const ink = /^#[0-9a-f]{6}$/i.test(color.hex) ? color.hex : 'transparent';
+    const use = color.uses?.[0] || proof?.label || '';
+    return el(proof ? 'button' : 'div', {class:'sheet-swatch',
+      ...(proof ? {type:'button', 'aria-label':color.hex + ' · ' + use, onclick:() => showEvidence(proof.id)} : {})},
+      el('i', {'aria-hidden':'true', style:'background:' + ink}), el('span', {}, color.hex), el('small', {}, use));
+  });
+  return el('section', {class:'sheet-palette'},
+    el('div', {class:'section-head'}, el('h2', {}, 'Color palette'),
+      tokens && el('a', {class:'token-download', href:'data:text/css;charset=utf-8,' + encodeURIComponent(tokens),
+        download:assetName(page) + '.css'}, 'Download CSS')),
+    swatches.length ? el('div', {class:'swatch-strip'}, ...swatches.slice(0,4)) : el('p', {class:'hint'}, 'No opaque colors were measured.'),
+    swatches.length > 4 ? el('div', {class:'swatch-list'}, ...swatches.slice(4)) : null);
 }
 
-function scanOverview(pages, currentIndex, choose, showEvidence) {
-  const page = pages[currentIndex];
-  const siblings = pages.filter(p => p.source === page.source && p.label === page.label);
-  const picks = siblings.filter(p => p.preview || p.screenshot).map(p => {
-    const id = pages.indexOf(p);
+function sheetMark(logo, page, index, featured, example) {
+  const label = markLabel(logo);
+  return el('figure', {class:featured ? 'sheet-mark featured-mark' : 'sheet-mark'},
+    el('div', {class:'mark-stage'}, el('div', {class:'mark-mount', style:markBackdrop(logo.backdrop)},
+      el('img', {src:logo.image, alt:logo.label || label}))),
+    el('figcaption', {}, el('span', {}, label),
+      el('div', {}, imageDownload(logo.image, assetName(page) + '-mark-' + (index + 1)),
+        logo.asset && !example ? el('a', {href:logo.asset, target:'_blank', rel:'noopener noreferrer'}, 'Source') : null)));
+}
+
+function sheetType(page, siblings, showEvidence) {
+  const groups = new Map();
+  for (const font of page.reference.fonts) {
+    const rendered = renderedFontNames(font);
+    const names = rendered.length ? rendered : declaredFontNames(font);
+    const source = rendered.length ? 'Rendered' : names.length ? 'CSS stack' : 'Unverified';
+    const key = JSON.stringify([source, names]);
+    if (!groups.has(key)) groups.set(key, {source, names, fonts:[]});
+    groups.get(key).fonts.push(font);
+  }
+  const cards = [...groups.values()].sort((a,b) => Number(b.source === 'Rendered') - Number(a.source === 'Rendered')).map(group => {
+    const isStack = group.source === 'CSS stack';
+    const title = (isStack ? group.names[0] : group.names.join(', ')) || 'Name unavailable';
+    const sample = group.fonts.find(font => font.specimen);
+    const rows = group.fonts.map(font => {
+      const proof = font.evidence;
+      const metrics = proof?.value.split(' · ').slice(1).join(' · ');
+      const name = [font.role, metrics].filter(Boolean).join(' · ');
+      return el('li', {}, proof ? el('button', {class:'type-evidence', type:'button', onclick:() => showEvidence(proof.id)}, name) : name,
+        imageDownload(font.specimen, assetName(page) + '-' + font.role.toLowerCase().replace(/[^a-z0-9]+/g, '-') + '-specimen', 'Specimen PNG'));
+    });
+    return el('div', {class:'sheet-face'},
+      el('div', {class:'face-head'}, el('div', {}, el('small', {}, isStack ? 'Declared in CSS' : group.source), el('h3', {}, title)),
+        sample && el('img', {src:sample.specimen, alt:sample.role + ' type specimen'})),
+      isStack && group.names.length > 1 ? el('p', {class:'stack-names'}, group.names.join(', ')) : null,
+      el('ul', {}, ...rows));
+  });
+  const headingSizes = siblings.flatMap(p => {
+    const proof = p.reference.fonts.find(f => f.role === 'Heading')?.evidence;
+    const size = proof?.value?.match(/·\s*([\d.]+)px/)?.[1];
+    if (!size) return [];
+    return [el('button', {type:'button', class:'type-evidence', onclick:() => showEvidence(proof.id)},
+      (p.device || 'Desktop') + ' ' + Number(Number(size).toFixed(1)) + ' px')];
+  });
+  return el('section', {class:'type-section'}, el('h2', {}, 'Typography'),
+    cards.length ? el('div', {class:'type-grid'}, ...cards) : el('p', {class:'hint'}, 'No fonts were observed.'),
+    headingSizes.length > 1 ? el('div', {class:'heading-sizes'}, el('span', {}, 'Heading size'), ...headingSizes) : null);
+}
+
+function sheetCaptures(siblings, selected, choose, warnings) {
+  const captures = siblings.filter(p => p.preview || p.screenshot).map(p => {
     const device = p.device || 'Desktop';
-    const dimensions = p.viewport ? `${p.viewport.width} × ${p.viewport.height}` : '';
-    return el('button', { type: 'button', class: 'capture-choice', 'aria-pressed': String(id === currentIndex),
-      'aria-label': [device + ' capture', dimensions].filter(Boolean).join(', '), onclick: () => choose(id) },
-      el('span', {}, device, dimensions && el('small', {}, dimensions)),
-      el('img', { src: p.preview || p.screenshot, alt: device + ' capture of ' + new URL(p.source).hostname }));
+    const dimensions = p.viewport ? p.viewport.width + ' × ' + p.viewport.height : '';
+    const warning = warnings.find(w => w.startsWith(p.label + ' · ' + device + ':') && w.includes('animated artwork'));
+    return el('figure', {class:'site-capture', 'data-device':device},
+      el('div', {class:'capture-caption'}, el('h3', {}, device), el('small', {}, dimensions),
+        imageDownload(p.screenshot || p.preview, assetName(p) + '-screenshot', p.screenshot ? 'Download screenshot' : 'Download viewport')),
+      warning && el('p', {class:'hint'}, 'Animated artwork may be missing from this screenshot.'),
+      el('button', {type:'button', class:'capture-choice', 'aria-label':device + ' capture',
+        'aria-pressed':String(p === selected), onclick:() => choose(p)},
+        el('img', {src:p.preview || p.screenshot, alt:device + ' capture of ' + new URL(p.source).hostname})));
   });
-  const palette = page.reference.colors.slice(0, 6).map(c => {
-    const evidence = c.evidence?.[0];
-    const uses = (c.uses || [])[0] || 'Color';
-    return el('button', { type: 'button', class: 'overview-swatch', disabled: !evidence,
-      'aria-label': uses + ' ' + c.hex, onclick: () => evidence && showEvidence(evidence.id) },
-      el('i', { 'aria-hidden': 'true', style: 'background-color:' + (/^#[0-9a-f]{6}$/i.test(c.hex) ? c.hex : 'transparent') }),
-      el('span', {}, c.hex), el('small', {}, uses));
-  });
-  const marks = page.reference.logos.filter(item => item.image && item.label !== 'Social preview image');
-  const logo = marks.find(item => !/icon/i.test(item.label)) || marks[0];
-  const types = page.reference.fonts.filter(f => f.specimen || renderedFontNames(f).length || declaredFontNames(f).length);
-  const featured = ['Heading','Body copy','Link','Button','Page'].map(role => types.find(f => f.role === role)).filter(Boolean).slice(0, 2);
-  const specimens = featured.map(f => {
-    const { name, qualifier } = fontDisplay(f, true);
-    return el('div', {class:'overview-type'},
-      f.specimen ? el('img', { src: f.specimen, alt: '', class: 'overview-specimen' }) : null,
-      el('div', {}, el('small', {}, (f.role === 'Body copy' ? 'Body' : f.role) + qualifier),
-        f.evidence ? el('button', {type:'button', class:'plain-control', onclick: () => showEvidence(f.evidence.id)}, name) : el('span', {}, name)));
-  });
-  const headings = siblings.map(p => ({p, e:p.reference.fonts.find(f => f.role === 'Heading')?.evidence}))
-    .map(({p,e}) => ({p,e,size:e?.value.match(/·\s*([\d.]+)px/)?.[1]})).filter(item => item.size);
-  const compare = headings.length > 1 ? el('div', { class:'overview-size' }, el('h3', {}, 'Heading size'),
-    ...headings.map(({p,e,size})=>el('button',{type:'button',class:'plain-control',onclick:()=>showEvidence(e.id)}, p.device+' '+Number(Number(size).toFixed(1))+' px'))) : null;
-  const structure = [...(page.reference.layout || []).slice(0, 1), ...(page.reference.controls || []).slice(0, 2)];
-  const structureLinks = structure.map(item => el('button', {type:'button', class:'plain-control',
-    onclick:()=>showEvidence(item.id)}, (item.text || item.label || item.kind) + ' · ' + item.value));
-  return el('div', { class:'scan-overview' },
-    picks.length ? el('div', {class:'capture-pair'}, ...picks) : el('p',{class:'hint'},'No capture available.'),
-    el('div', { class:'overview-facts' },
-      el('h2', {class:'measurement-view'}, (page.device || 'Desktop') + ' measurements'),
-      logo && el('figure', {class:'overview-mark'}, el('img', {src:logo.image, alt:logo.label, style:markBackdrop(logo.backdrop)}),
-        el('figcaption', {}, markLabel(logo), imageDownload(logo.image, assetName(page) + '-mark', 'Download image'))),
-      palette.length ? el('div', {}, el('h3', {}, 'Colors'), el('div',{class:'overview-palette'},...palette)) : null,
-      specimens.length ? el('div', {}, el('h3', {}, 'Type'), ...specimens) : null, compare,
-      structureLinks.length ? el('div', {class:'overview-structure'}, el('h3', {}, 'Layout and components'), ...structureLinks) : null));
+  return el('section', {class:'sheet-captures'}, el('h2', {}, 'Screenshots'),
+    captures.length ? el('div', {class:'capture-pair'}, ...captures) : el('p', {class:'hint'}, 'No screenshot was available.'));
 }
 
-function renderWebsiteReference(pages, { example, warnings = [], unavailableViews = [], canCompare = false, scanId } = {}) {
+function renderWebsiteReference(pages, { example, warnings = [], unavailableViews = [], canCompare = false, scanId, date } = {}) {
   pages = pages.filter(page => page.reference);
   const home = ['Desktop', 'Mobile'].map(device => pages.find(page => page.label === 'Home' && page.device === device));
   const available = Boolean(scanId && canCompare && home.every(page => page?.preview && page.viewport));
@@ -683,33 +709,14 @@ function renderWebsiteReference(pages, { example, warnings = [], unavailableView
     el('h2', {}, label), children.length ? el('div', { class: 'reference-items' }, children) : el('p', { class: 'hint' }, empty));
   const sheets = pages.map((page, index) => {
     const { reference, source, label, screenshot, preview } = page;
-    const css = designTokens(page, Boolean(example));
     const evidencePanel = el('section', { class: 'reference-section reference-selected-evidence', hidden: '' });
     const clickEvidence = id => revealWebsiteEvidence?.(id);
-    const colors = reference.colors.map(({ hex, uses, evidence }) => {
-      const swatch = el('div', { class: 'reference-swatch', style: `background-color:${/^#[0-9A-F]{6}$/i.test(hex) ? hex : 'transparent'}` });
-      const detail = evidence?.length ? el('details', { class: 'color-uses' },
-        el('summary', {}, 'Uses'), ...evidence.map(item => evidenceButton(item, clickEvidence))) : el('small', {}, uses.join(' · '));
-      return el('figure', { class: 'reference-color' }, evidence?.length
-        ? el('button', { type: 'button', class: 'swatch-button reference-evidence-link', 'aria-label': 'Show evidence for ' + hex,
-          onclick: () => clickEvidence(evidence[0].id) }, swatch, hex) : el('figcaption', {}, swatch, hex), detail);
-    });
-    const fonts = reference.fonts.map(font => {
-      const { role, specimen, evidence } = font;
-      const { name, qualifier } = fontDisplay(font);
-      return el('figure', { class: 'reference-font' },
-        renderImage(specimen, `${role} type specimen`, 'reference-specimen'),
-        el('figcaption', {}, el('small', {}, role + qualifier),
-          evidenceButton(evidence, clickEvidence, name) || el('strong', {}, name),
-          imageDownload(specimen, assetName(page) + '-' + role.toLowerCase().replace(/[^a-z0-9]+/g, '-') + '-specimen', 'Download specimen')));
-    });
-    const logos = reference.logos.map((logo, i) => el('figure', { class: 'reference-logo' },
-      el('div', { class: 'reference-logo-art', style:markBackdrop(logo.backdrop) }, renderImage(logo.image, logo.label)),
-      el('figcaption', {}, el('strong', {}, markLabel(logo)),
-        el('div', { class: 'asset-links' },
-          imageDownload(logo.image, assetName(page) + '-mark-' + (i + 1), 'Download image'),
-          logo.asset && !example ? el('a', { href: logo.asset, target: '_blank', rel: 'noopener noreferrer' }, 'Source file') : null))));
-
+    const siblings = pages.filter(p => p.source === source && p.label === label);
+    const marks = reference.logos.map((logo, i) => ({logo, i})).filter(item => item.logo.image);
+    const primary = marks.find(({logo}) => !/icon/i.test(logo.label) && logo.label !== 'Social preview image') || marks[0];
+    const otherMarks = marks.filter(item => item !== primary);
+    const colorUses = reference.colors.flatMap(color => (color.evidence || []).map(item =>
+      evidenceButton(item, clickEvidence, color.hex + ' · ' + item.label)));
     const layout = (reference.layout || []).map(item => el('figure', {},
       el('figcaption', {}, evidenceButton(item, clickEvidence, item.label), el('small', {}, item.value))));
     const evidence = [
@@ -721,29 +728,24 @@ function renderWebsiteReference(pages, { example, warnings = [], unavailableView
     for (const item of evidence) websiteEvidence.set(item.id, { index, item, page, panel: evidencePanel });
     tabs.push(el('option', { value: index }, `${label} · ${page.device || 'Desktop'}${page.viewport ? ' · ' + page.viewport.width + ' px' : ''}`));
     return el('article', { class: 'website-sheet', hidden: index > 0 ? '' : null },
-      el('header', { class: 'reference-header' },
-        example ? el('p', {}, 'Fictional example') : null,
-        el('h1', {}, reference.title || new URL(source).hostname),
-        example ? null : el('a', { href: source, target: '_blank', rel: 'noopener noreferrer' }, new URL(source).hostname)),
       ...unavailableViews.filter(view => view.label === label).map(view =>
-        el('p', {class:'hint'}, view.device + ' view unavailable — ' + view.reason + '.')),
-      ...warnings.filter(w => w.startsWith(label + ' · ' + page.device + ':') && w.includes('animated artwork'))
-        .map(() => el('p', {class:'hint'}, 'The animated artwork may be missing from this screenshot.')),
-      scanOverview(pages, index, id => selectViewport(id, true), clickEvidence),
-      el('div', {class:'asset-links sheet-asset-links'},
-        imageDownload(screenshot || preview, assetName(page) + '-screenshot', screenshot ? 'Download screenshot' : 'Download viewport screenshot'),
-        css ? el('a', { class: 'token-download', href: 'data:text/css;charset=utf-8,' + encodeURIComponent(css),
-          download: assetName(page) + '.css' }, 'Download CSS tokens') : null),
+        el('p', {class:'capture-message'}, view.device + ' view unavailable — ' + view.reason + '.')),
+      el('div', {class:'identity-spread'},
+        el('section', {class:'sheet-identity'}, el('h2', {}, 'Logo'),
+          primary ? sheetMark(primary.logo, page, primary.i, true, example) : el('p', {class:'hint'}, 'No logo image was captured.')),
+        sheetPalette(page, Boolean(example), clickEvidence)),
+      sheetType(page, siblings, clickEvidence),
+      otherMarks.length > 0 ? el('section', {class:'other-marks'}, el('h2', {}, 'Other marks and images'),
+        el('div', {class:'marks-grid'}, ...otherMarks.map(({logo,i}) => sheetMark(logo,page,i,false,example)))) : null,
+      sheetCaptures(siblings, page, picked => selectViewport(pages.indexOf(picked), true), warnings),
       available && label === 'Home' ? el('div', { class: 'compare-launch' },
         el('button', { class: 'compare-open', type: 'button', 'aria-haspopup': 'dialog', onclick: () => visualComparison.open() },
           'Compare desktop and mobile'),
         el('small', {}, 'Sends both screenshots to Hopscotch for review.')) : null,
       evidencePanel,
       warnings.length ? el('details', {class:'scan-notes'}, el('summary',{},'Capture notes'), ...warnings.map(w => el('p', {}, w))) : null,
-      el('details', {class:'measurement-details'}, el('summary', {}, 'All measurements'),
-      figureSection('Colors', colors, 'No opaque colors were measured.'),
-      figureSection('Typography', fonts, 'No fonts were observed.'),
-      figureSection('Logo candidates', logos, 'No logo image could be captured.'),
+      el('details', {class:'measurement-details'}, el('summary', {}, 'Layout and evidence'),
+      colorUses.length > 0 ? el('section', {class:'reference-section'}, el('h2', {}, 'Color uses'), el('div',{class:'color-evidence-list'}, ...colorUses)) : null,
       figureSection('Layout', layout, 'No semantic sections were detected.'),
       reference.controls?.length ? el('details', { class: 'reference-section measured-controls' },
         el('summary', {}, 'Components'), ...reference.controls.map(item =>
@@ -758,6 +760,7 @@ function renderWebsiteReference(pages, { example, warnings = [], unavailableView
     ({ source, label, device, viewport, preview, reference: {
       ...reference, fonts: reference.fonts.map(font => ({ ...font, rendered: renderedFontNames(font) })),
     } }));
+  $('figma-download').hidden = !exportPages.length;
   $('figma-menu').open = false;
   $('figma-menu').hidden = !exportPages.length;
   $('figma-download').onclick = () => {
@@ -772,12 +775,31 @@ function renderWebsiteReference(pages, { example, warnings = [], unavailableView
   };
   $('website-reference').replaceChildren(...sheets);
   viewportSelect.replaceChildren(...tabs);
-  $('reference-viewport-control').hidden = sheets.length < 2;
+  const devices = $('sheet-devices');
+  const simple = pages.length > 0 && pages.every(page => page.source === pages[0].source && page.label === pages[0].label)
+    && new Set(pages.map(page => page.device || 'Desktop')).size === pages.length;
+  viewportSelect.parentElement.hidden = simple || pages.length < 2;
+  devices.replaceChildren(...(simple ? pages.map((page,i) => el('button', {type:'button', onclick:() => selectViewport(i)}, page.device || 'Desktop')) : []));
   const selectViewport = (index, focusCapture = false) => {
+    const selected = pages[index];
+    if (!selected) return;
+    const hostname = new URL(selected.source).hostname;
+    $('sheet-kind').textContent = example ? 'Fictional brand sheet' : 'Brand sheet';
+    $('sheet-title').textContent = selected.reference.title || hostname;
+    const sourceItems = [];
+    if (!example) sourceItems.push(el('a', {href:selected.source, target:'_blank', rel:'noopener noreferrer'}, hostname.replace(/^www\./, '')));
+    if (!example && date && /^\d{4}-\d{2}-\d{2}$/.test(date)) {
+      const day = new Date(date + 'T00:00:00Z');
+      if (Number.isFinite(day.getTime())) sourceItems.push(el('time', {datetime:date},
+        'Captured ' + day.toLocaleDateString('en-US', {month:'short', day:'numeric', year:'numeric', timeZone:'UTC'})));
+    }
+    $('sheet-source').replaceChildren(...sourceItems);
     viewportSelect.value = String(index);
+    [...devices.children].forEach((button,i) => button.setAttribute('aria-pressed', String(index === i)));
     sheets.forEach((sheet, i) => { sheet.hidden = i !== index; });
     if (focusCapture) sheets[index]?.querySelector('.capture-choice[aria-pressed="true"]')?.focus();
   };
+  selectViewport(0);
   viewportSelect.onchange = () => selectViewport(Number(viewportSelect.value));
   revealWebsiteEvidence = id => {
     const target = websiteEvidence.get(id);
@@ -1229,6 +1251,7 @@ function setView(name) {
   ['research', 'brief', 'reference', 'kit', 'feed'].forEach((v) => { $(`view-${v}`).hidden = v !== name; });
   document.querySelector('.progress').hidden = name !== 'brief';
   document.body.classList.toggle('on-home', name === 'research');
+  document.body.classList.toggle('on-sheet', name === 'reference');
   document.body.classList.toggle('in-flow', name === 'brief');
   document.body.classList.toggle('in-extractor', name === 'research' || name === 'reference');
   document.querySelectorAll('.topbar [data-view]').forEach((b) => {

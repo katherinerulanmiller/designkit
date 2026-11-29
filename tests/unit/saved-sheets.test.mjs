@@ -75,5 +75,23 @@ test('shareable examples load saved captures and review decisions without a scan
   await page.locator('.featured-sheet').click();
   await page.locator('.website-sheet:visible').waitFor();
   assert.match(page.url(), /sheet=google/);
+  await page.setViewportSize({width:320,height:844});
+  const record = JSON.parse(await readFile(new URL('gallery/google.json', root)));
+  const active = page.locator('.website-sheet:visible');
+  assert.equal(await page.locator('#sheet-title').innerText(), 'Google');
+  assert(await page.locator('#figma-download').isVisible());
+  for (const capture of record.pages) {
+    await page.locator('#sheet-devices').getByRole('button', {name:capture.device,exact:true}).click();
+    assert.equal(await active.locator('.sheet-swatch:visible').count(), capture.reference.colors.length);
+    assert.equal(await active.locator('.sheet-mark img:visible').count(), capture.reference.logos.length);
+    assert.equal(await active.locator('.sheet-face .type-evidence:visible').count(), capture.reference.fonts.length);
+    assert.equal(await active.locator('.site-capture a[download]:visible').count(),record.pages.length);
+    assert.equal(await active.locator('.sheet-face a[download]:visible').count(),capture.reference.fonts.filter(f=>f.specimen).length);
+    assert(await active.locator('.token-download').isVisible());
+    await active.locator('.sheet-swatch').first().click();
+    await active.locator('.reference-selected-evidence').waitFor();
+    assert.match(await active.locator('.reference-selected-evidence').innerText(), /#3186FF/);
+  }
+  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
   assert.deepEqual(unexpected, []);
 });

@@ -7,13 +7,14 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=1.2">
+  <link rel="stylesheet" href="styles.css?v=1.3">
 </head>
 <body>
   <header class="topbar">
     <button type="button" class="wordmark" data-view="research" aria-label="DesignKit home"><span class="brand-symbol" aria-hidden="true"><i></i><i></i><i></i></span>DesignKit</button>
     <nav class="steps" aria-label="Sections">
       <a class="library-jump" href="#sheet-library">Sheet library</a>
+      <button type="button" id="reference-back" class="plain-control">New scan</button>
       <button type="button" data-view="reference" id="tab-website-sheet" hidden>Latest result</button>
       <details class="workspace-nav"><summary>Brand tools</summary>
         <div><button type="button" data-view="brief">Brief</button>
@@ -327,21 +328,23 @@
     </section>
 
     <section id="view-reference" hidden>
-      <nav id="showcase-sheets" aria-label="Saved brand sheets" hidden></nav>
+      <header class="sheet-mast">
+        <div><p id="sheet-kind">Brand sheet</p><h1 id="sheet-title"></h1><div id="sheet-source"></div></div>
+        <div class="kit-export">
+          <button type="button" id="figma-download">Download Figma kit</button>
+          <details id="figma-menu"><summary>Import help</summary><div class="figma-options">
+            <p>In Figma desktop, choose Plugins → Development → New plugin. Choose Design and Run once. Replace its code.js with the importer.</p>
+            <a href="designkit-import.js" download="code.js">Download importer</a>
+            <p>Run your plugin and choose your .designkit.json file.</p>
+          </div></details>
+        </div>
+      </header>
       <div class="sheet-tools">
-        <button type="button" id="reference-back" class="plain-control">New scan</button>
+        <div id="sheet-devices" role="group" aria-label="Measurements by viewport"></div>
         <label id="reference-viewport-control" hidden><span class="sr-only">Viewport</span><select id="reference-viewport" aria-label="Viewport"></select></label>
         <button type="button" id="ask-website" class="plain-control" aria-controls="sheet-question-form" aria-expanded="false" hidden>Ask this sheet</button>
         <button type="button" id="analyze-website" class="plain-control" hidden>Explain design</button>
         <button type="button" id="show-design-notes" class="plain-control" aria-controls="reference-analysis" hidden>Design notes</button>
-        <details id="figma-menu"><summary>Figma</summary><div class="figma-options">
-          <button type="button" class="plain-control" id="figma-download">Download kit</button>
-          <details><summary>Set up importer</summary>
-            <p>In Figma desktop, choose Plugins → Development → New plugin. Choose Design and Run once. Replace its code.js with the file below.</p>
-            <a href="designkit-import.js" download="code.js">Download importer</a>
-            <p>Run your plugin, then choose the downloaded kit.</p>
-          </details>
-        </div></details>
         <button type="button" id="reference-use" class="plain-control">Use in brief</button>
       </div>
       <form id="sheet-question-form" class="sheet-question" hidden>
@@ -367,6 +370,7 @@
         <div id="reference-claims"></div>
         <details id="earlier-review" hidden></details>
       </section>
+      <nav id="showcase-sheets" aria-label="Saved brand sheets" hidden></nav>
     </section>
 
     <dialog id="visual-comparison" aria-labelledby="compare-title">
@@ -433,6 +437,6 @@
     </section>
   </main>
 
-  <script type="module" src="app.js?v=1.2"></script>
+  <script type="module" src="app.js?v=1.3"></script>
 </body>
 </html>
