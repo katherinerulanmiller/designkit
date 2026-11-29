@@ -1,0 +1,142 @@
+import assert from 'node:assert/strict';
+import { comparisonFrames } from '../../lib/visual-comparison.js';
+import { validVisualReview } from '../../lib/kit-schema.js';
+import { scoutWebsite, scoutUrl, publicAddress } from '../../lib/website-scout.js';
+
+const base = 'https://clubs.example';
+const seen = [];
+const reply = (body, type = 'text/html', status = 200, headers = {}) =>
+  ({ status, headers: { 'content-type': type, ...headers }, body: Buffer.from(body) });
+const fixtures = {
+  '/robots.txt': reply('User-agent: *\nDisallow: /private\n', 'text/plain'),
+  '/': reply('<!doctype html><title>Studio Club</title><meta name="description" content="A studio club."><link rel="stylesheet" href="/style.css"><header><img src="/mark.svg" alt="Studio Club mark"><a href="/about">About us</a></header><main><h1>Welcome</h1><button>Join</button><input value="private-field-value"><img src="/mark.svg" alt="Studio mark"><img src="/mark.svg" alt="Studio mark"><img src="/private/asset.svg"><img src="https://other.example/image.png"></main>'),
+  '/style.css': reply('h1 { color: rgb(24, 32, 72); font-family: Georgia, serif; }', 'text/css'),
+  '/mark.svg': reply('<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24"><circle cx="12" cy="12" r="10" fill="#152047"/></svg>', 'image/svg+xml'),
+  '/about': reply('<!doctype html><title>About Studio Club</title><main><h1>About us</h1><p>We make things together.</p><a href="/extra">About chapter two</a></main>'),
+  '/redirect': reply('', 'text/plain', 302, { location: 'http://127.0.0.1/' }),
+};
+const fetchResource = async (url) => {
+  assert.equal(url.origin, base, 'network access must remain on the confirmed site');
+  seen.push(url.pathname);
+  return fixtures[url.pathname] ?? reply('', 'text/plain', 404);
+};
+
+try {
+  for (const url of ['http://localhost', 'http://127.0.0.1', 'http://[::1]', 'http://0x7f000001', 'file:///tmp/fixture', 'https://user:pass@clubs.example', 'https://clubs.example:444']) {
+    assert.throws(() => scoutUrl(url), /public website URL/);
+  }
+  for (const address of ['127.0.0.1', '10.1.2.3', '169.254.169.254', '100.64.0.1', '::1', 'fc00::1', '::ffff:192.168.1.7']) assert.equal(publicAddress(address), false);
+  assert.equal(publicAddress('8.8.8.8'), true);
+  assert.equal(publicAddress('2606:4700::1111'), true);
+  console.log('PASS  website scout blocks local addresses and disallowed URL forms');
+
+  await assert.rejects(scoutWebsite(base + '/private', { fetchResource }), /robots.txt disallows/);
+  await assert.rejects(scoutWebsite(base + '/redirect', { fetchResource }), /public website URL/);
+  assert.ok(!seen.includes('/private'));
+  console.log('PASS  website scout blocks robots-disallowed pages and private redirects');
+
+  // A typed bare domain frequently redirects both robots.txt and the page to www.
+  const redirectSeen = [];
+  const redirectFixture = async url => {
+    redirectSeen.push(url.href);
+    if (url.hostname === 'clubs.example') {
+      return reply('', 'text/plain', 301, {location:'https://www.clubs.example' + url.pathname});
+    }
+    assert.equal(url.hostname, 'www.clubs.example');
+    if (url.pathname === '/robots.txt') return fixtures['/robots.txt'];
+    return reply('<html><title>Large homepage</title><h1>Reference</h1><!--' + ' '.repeat(3*1024*1024) + '--></html>');
+  };
+  const aligned = await scoutWebsite(base, {fetchResource: async url => url.pathname === '/robots.txt' ?
+    fixtures['/robots.txt'] : reply('<style>body{margin:0;height:3000px} header{height:320px}@media(max-width:500px){header{height:1000px}}</style><header><nav><a href="/">Search</a></nav></header><main><h1>Long page</h1></main>')});
+  const frames = comparisonFrames(aligned.pages);
+  assert.ok(frames.every(f => f.anchor === 'page-top' && f.regions.some(r => r.label === 'Link' && r.box[1] < 10)));
+  assert.equal(frames[1].preview, aligned.pages.find(p => p.device === 'Mobile').preview);
+  assert.equal(comparisonFrames(aligned.pages.map(p => ({...p,comparisonAnchor:null}))),null);
+  console.log('PASS  sheet and comparison both show the actual first viewport above a later heading');
+  const items = [{id:'1',parts:[{id:'m1',text:'Three columns with a small globe.'}]}];
+  const check = (quote,status) => ({partId:'m1',quote,status,evidence:'Seen in mobile header.'});
+  const audit = checks => ({reviews:[{id:'1',location:'same',change:'visible',checks}]});
+  assert.ok(validVisualReview(audit([check('Three columns','supported'),check('with a small globe.','uncertain')]),items));
+  assert.equal(validVisualReview(audit([check('Three columns','supported')]),items),false);
+  assert.equal(validVisualReview(audit([check('Three columns with a globe.','supported')]),items),false);
+  console.log('PASS  clause evidence must cover every word, including modifiers, in the original order');
+  let attemptedApple = false;
+  await assert.rejects(scoutWebsite('https://www.apple.com/', {fetchResource: async () => {attemptedApple = true;}}), /screenshots/);
+  assert.equal(attemptedApple, false);
+  console.log('PASS  Apple directs the user to supplied screenshots before making a request');
+  const requestedDevices = [];
+  const dynamic = await scoutWebsite(base, {fetchResource: async (url, signal, limit, charge, agent) => {
+    if (url.pathname === '/robots.txt') return fixtures['/robots.txt'];
+    if (url.pathname === '/show.js') return reply('document.querySelector("h1").textContent="Rendered";','application/javascript');
+    assert.equal(url.pathname, '/');
+    const mobile = agent.includes('Mobile');
+    requestedDevices.push(mobile ? 'Mobile' : 'Desktop');
+    return reply('<meta name="viewport" content="width=device-width,initial-scale=1"><title>Measured</title><main>' +
+      '<svg aria-label="Measured" width="90" height="40"><rect fill="#123456" width="90" height="40"/></svg>' +
+      '<h1></h1><p>'+(mobile?'Phone navigation':'Wide navigation')+'</p><script src="/show.js"></script></main>');
+  }});
+  assert.deepEqual(requestedDevices, ['Desktop','Mobile']);
+  const mobileBounds = frames[1].viewport;
+  assert.ok(frames[1].regions.every(({box:[x,y,w,h]})=>x>=0 && y>=0 && x+w<=mobileBounds.width && y+h<=mobileBounds.height));
+  assert.ok(dynamic.pages.every(p => p.reference.fonts.some(f=>f.role==='Heading' && f.rendered.length)));
+  assert.ok(dynamic.pages.every(p => p.reference.colors.some(c=>c.hex==='#123456' && c.uses.includes('Logo fill')) &&
+    p.reference.logos.some(l=>l.label==='Measured' && l.image.startsWith('data:image/png'))));
+  console.log('PASS  separate device documents render first-party page content and cite the visible wordmark fill');
+  const large = await scoutWebsite(base, {fetchResource:redirectFixture});
+  assert.equal(large.pages[0].source, 'https://www.clubs.example/');
+  assert.ok(large.pages[1].preview);
+  await assert.rejects(scoutWebsite(base + '/private', {fetchResource:redirectFixture}), /disallows/);
+  assert.ok(!redirectSeen.some(url=>url.endsWith('/private')));
+  console.log('PASS  www and robots redirects respect the final rules and a 3 MB HTML page yields both captures');
+  await assert.rejects(scoutWebsite(base, {fetchResource:async url => url.pathname === '/robots.txt'
+    ? fixtures['/robots.txt'] : reply(Buffer.alloc(6*1024*1024+1))}), /6 MB HTML/);
+  await assert.rejects(scoutWebsite(base, {fetchResource:async () => reply('', 'text/plain', 302,
+    {location:'https://other.example/policy'})}), /outside the website/);
+  console.log('PASS  document size limits and cross-site robots redirect restrictions remain enforced');
+
+  const delegatedRequests = [];
+  await assert.rejects(scoutWebsite(base + '/private', {fetchResource:async url => {
+    delegatedRequests.push(url.href);
+    if (url.href === base + '/robots.txt') return reply('', 'text/plain', 302, {location:'https://en.clubs.example/robots.txt'});
+    if (url.href === 'https://en.clubs.example/robots.txt') return fixtures['/robots.txt'];
+    throw new Error('Unexpected page fetch');
+  }}), /disallows/);
+  assert.deepEqual(delegatedRequests,[base+'/robots.txt','https://en.clubs.example/robots.txt']);
+  console.log('PASS  delegated language-subdomain robots rules apply to the original website');
+  const result = await scoutWebsite(base, { fetchResource });
+  assert.equal(result.pages.length, 3);
+  assert.equal(result.pages[0].device, 'Desktop');
+  assert.equal(result.pages[1].device, 'Mobile');
+  assert.equal(result.pages[1].viewport.width, 390);
+  assert.equal(seen.filter(path => path === '/style.css').length, 1);
+  assert.ok(result.pages[1].reference.colors.some(({ hex }) => hex === '#182048'));
+  assert.ok(result.pages[1].reference.fonts.some(({ rendered }) => rendered.includes('Georgia')));
+  console.log('PASS  mobile reuses permitted desktop styles without spending its scan budget twice');
+  assert.ok(result.pages[1].reference.layout.some(({ id, box }) => id.startsWith('home-mobile-layout-') && box[2] > 0));
+  assert.ok(result.pages[0].reference.colors.every(color => color.evidence.every(({ id, box }) => id.includes('desktop-color') && box.length === 4)));
+  assert.ok(result.pages[1].reference.fonts.every(font => font.evidence.id.includes('mobile-font')));
+  console.log('PASS  both viewports produce stable, positioned color, type and layout evidence');
+  assert.ok(result.pages.every((page) => page.screenshot?.startsWith('data:image/jpeg;base64,')));
+  assert.ok(result.findings.some(({kind, observation}) => kind === 'Color' && observation.includes('24, 32, 72')));
+  assert.ok(result.findings.some(({kind, observation}) => kind === 'Font' && observation.includes('Georgia')));
+  assert.ok(result.findings.some(({kind, asset}) => kind === 'Logo candidate' && asset === base + '/mark.svg'));
+  assert.ok(result.findings.some(({kind, source, observation}) => kind === 'About text' && source === base + '/about' && observation.includes('We make things together')));
+  assert.ok(result.findings.some(({kind, observation}) => kind === 'Recurring graphic' && observation.includes('appears 2 times')));
+  assert.ok(!seen.includes('/extra') && !seen.includes('/private/asset.svg'));
+  const reference = result.pages[0].reference;
+  assert.equal(reference.title, 'Studio Club');
+  assert.ok(result.pages[0].preview?.startsWith('data:image/jpeg;base64,'));
+  assert.ok(reference.colors.some(({hex, uses}) => hex === '#182048' && uses.includes('Heading text')));
+  assert.ok(reference.fonts.some(({rendered, specimen}) => rendered.includes('Georgia') && specimen?.startsWith('data:image/png;base64,')));
+  assert.ok(reference.controls.some(c => c.kind === 'Button' && c.text === 'Join' && c.box[2] > 0 && c.style.fontSize > 0));
+  assert.ok(reference.controls.every(c => !JSON.stringify(c).includes('private-field-value')));
+  console.log('PASS  Figma component samples have measured styles and exclude form values');
+  const logo = reference.logos.find(({asset}) => asset === base + '/mark.svg');
+  assert.equal(logo.image, 'data:image/svg+xml;base64,' + fixtures['/mark.svg'].body.toString('base64'));
+  console.log('PASS  reference sheet includes measured swatches, rendered type and the original logo bytes');
+  console.log('PASS  website scout reports cited styles, graphics, About text, and full-page screenshots from the fixture');
+} catch (error) {
+  console.error(error.message);
+  console.log('FAIL  website scout fixture checks');
+  process.exitCode = 1;
+}

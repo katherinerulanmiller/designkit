@@ -1,0 +1,409 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>DesignKit · Website design references</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css?v=1.1">
+</head>
+<body>
+  <header class="topbar">
+    <button type="button" class="wordmark" data-view="research" aria-label="DesignKit home">DesignKit</button>
+    <nav class="steps" aria-label="Sections">
+      <button type="button" data-view="reference" id="tab-website-sheet" hidden>Latest result</button>
+      <details class="workspace-nav"><summary>Brand tools</summary>
+        <div><button type="button" data-view="brief">Brief</button>
+      <button type="button" data-view="kit">Brand kit</button>
+      <button type="button" data-view="feed">Instagram plan</button></div>
+      </details>
+    </nav>
+  </header>
+
+  <main>
+    <section id="view-research" aria-labelledby="research-title">
+      <div class="research-intro">
+        <h1 id="research-title">Website to design kit.</h1>
+        <p class="research-description">Discover the colors, type, marks and components behind a website.</p>
+        <form id="research-form" novalidate>
+          <label class="sr-only" for="research-url">Website URL</label>
+          <div class="research-entry">
+            <input id="research-url" type="url" required maxlength="1000" placeholder="Website URL" autocomplete="url" autocapitalize="none" spellcheck="false">
+            <button id="research-submit" class="primary" type="submit">Extract</button>
+          </div>
+        </form>
+        <p id="research-status" role="status"></p>
+      </div>
+      <details class="example-disclosure"><summary>Examples</summary><div id="research-examples"></div><div class="saved-comparisons"><span>Reviewed comparisons</span>
+        <a href="?example=risd-vision">RISD</a><a href="?example=openstreetmap-vision">OpenStreetMap</a>
+      </div></details>
+      <details class="example-disclosure screenshot-option" id="local-shot-option"><summary>Use screenshots</summary>
+        <p class="hint">Add either view or both. Images stay on this device. Swatches come from the pixels.</p>
+        <div class="shot-pair">
+          <div><label class="upload-tile" for="local-shot">
+            <span class="upload-view">Desktop</span><span class="upload-action"><i aria-hidden="true">+</i><span>Add screenshot</span></span>
+            <input id="local-shot" type="file" aria-label="Choose desktop screenshot" accept="image/png,image/jpeg,image/webp">
+          </label><div id="local-shot-result" aria-live="polite"></div></div>
+          <div><label class="upload-tile" for="mobile-shot">
+            <span class="upload-view">Mobile</span><span class="upload-action"><i aria-hidden="true">+</i><span>Add screenshot</span></span>
+            <input id="mobile-shot" type="file" aria-label="Choose mobile screenshot" accept="image/png,image/jpeg,image/webp">
+          </label><div id="mobile-shot-result" aria-live="polite"></div></div>
+        </div>
+      </details>
+    </section>
+
+    <!-- BRIEF: one question per screen -->
+    <section id="view-brief" class="flow" hidden>
+      <div class="progress" aria-hidden="true"><div id="progress-fill" class="progress-fill"></div></div>
+      <button type="button" id="btn-prev" class="back-link">Back</button>
+      <form id="guide-form" autocomplete="off" novalidate>
+
+        <section class="step" data-step="sources">
+          <h1 class="q">Share what you already have</h1>
+          <p class="q-help">Start with your website, an Instagram link, or screenshots of past posts or flyers.</p>
+          <button type="button" id="btn-example" class="secondary">See an example kit</button>
+          <label class="field">Link <input type="url" id="scout-url" placeholder="https://"></label>
+          <label id="scout-ownership"><input type="checkbox" id="scout-owns-site"> This website belongs to my organization.</label>
+          <button type="button" class="link" id="scout-website">Make website brand sheet</button>
+          <p id="source-scout-status" role="status"></p>
+          <details>
+            <summary>Browse ten example sites</summary>
+            <label class="field">Public website <select id="website-example"></select></label>
+            <button type="button" class="secondary" id="scan-website-example">Open example sheet</button>
+          </details>
+          <label class="upload"><span class="upload-title">Add past posts or flyers (optional)</span>
+            <span class="hint">Up to 4 images. Clubkit finds colors in your browser.</span>
+            <input type="file" id="post-files" accept="image/png,image/jpeg,image/webp" multiple></label>
+          <div id="post-thumbs" class="thumbs"></div>
+          <div id="posts-found"></div>
+          <button type="button" class="link" id="scout-posts" hidden>Send previews to Hopscotch for style analysis</button>
+          <button type="button" class="link" id="open-guided-intake">Use the detailed guide</button>
+        </section>
+
+        <section class="step" data-step="findings">
+          <h1 class="q">What should we keep?</h1>
+          <p class="q-help">Edit and keep the observations that fit. You can continue with just the basics.</p>
+          <p id="site-scout-status" role="status"></p>
+          <div id="site-scout-pages"></div>
+          <div id="site-scout-findings"></div>
+          <p id="scout-status" role="status"></p>
+          <div id="scout-findings"></div>
+        </section>
+
+        <section class="step" data-step="essentials">
+          <h1 class="q">Fill in the basics</h1>
+          <label class="field">Organization name <input type="text" data-bind="orgName"></label>
+          <label class="field">What do you do? <textarea data-bind="mission" rows="2"></textarea></label>
+          <fieldset>
+            <legend>What do you want to post?</legend>
+            <div id="quick-content-types" class="choices multi"></div>
+          </fieldset>
+          <details>
+            <summary>Add more detail</summary>
+            <label class="field">Organization type <input type="text" data-bind="orgType"></label>
+            <label class="field">Audience <input type="text" data-bind="audience"></label>
+            <label class="field">What makes you recognizable? <textarea data-bind="references" rows="2"></textarea></label>
+            <label class="field">Things to avoid <input type="text" data-bind="avoid"></label>
+            <label class="field">Real facts to use in posts <textarea data-bind="facts" rows="2"></textarea></label>
+            <label class="field">Brand notes <textarea data-bind="brandNotes" rows="3"></textarea></label>
+            <button type="button" class="link" id="quick-guided-intake">Open the detailed guide for logos, colors and fonts</button>
+          </details>
+        </section>
+
+        <section class="step" data-step="start">
+          <h1 class="q">What are we working with?</h1>
+          <button type="button" class="link" id="return-quick-intake">Use the shorter intake</button>
+          <p class="q-help">Everything you share is optional. We’ll build on what you already have.</p>
+          <div class="choices">
+            <label class="choice"><input type="radio" name="startingPoint" value="full"><span class="choice-title">We already have a brand identity</span><span class="choice-desc">A logo, colors and fonts we use consistently</span></label>
+            <label class="choice"><input type="radio" name="startingPoint" value="some"><span class="choice-title">We have some pieces</span><span class="choice-desc">Maybe a logo, a color or two, or past posts</span></label>
+            <label class="choice"><input type="radio" name="startingPoint" value="scratch"><span class="choice-title">We’re starting from scratch</span><span class="choice-desc">No logo or set colors yet</span></label>
+          </div>
+        </section>
+
+        <section class="step" data-step="logo">
+          <h1 class="q">Do you have a logo?</h1>
+          <p class="q-help">We show it exactly as you upload it. Clubkit never redraws logos.</p>
+          <div class="choices">
+            <label class="choice"><input type="radio" name="logoChoice" value="have"><span class="choice-title">Yes, add my logo</span></label>
+            <label class="choice"><input type="radio" name="logoChoice" value="none"><span class="choice-title">Not yet</span></label>
+          </div>
+          <div class="reveal" data-show="logoChoice=have">
+            <label class="upload"><span class="upload-title">Choose a logo file</span>
+              <span class="hint">PNG, JPG, SVG or WebP. It stays in your browser and is never sent to the AI.</span>
+              <input type="file" id="logo-file" accept="image/png,image/jpeg,image/svg+xml,image/webp"></label>
+            <div id="logo-preview" class="logo-preview"></div>
+            <span class="hint warn" id="logo-msg" aria-live="polite"></span>
+            <div id="logo-found"></div>
+          </div>
+        </section>
+
+        <section class="step" data-step="colors">
+          <h1 class="q">Do you already have brand colors?</h1>
+          <p class="q-help">Even one color you need to keep helps. We’ll suggest the rest.</p>
+          <div class="choices">
+            <label class="choice"><input type="radio" name="colorChoice" value="have"><span class="choice-title">Yes, add my colors</span></label>
+            <label class="choice"><input type="radio" name="colorChoice" value="suggest"><span class="choice-title">Suggest some</span></label>
+            <label class="choice"><input type="radio" name="colorChoice" value="undecided"><span class="choice-title">Keep this undecided</span></label>
+          </div>
+          <div class="reveal" data-show="colorChoice=have">
+            <div id="color-rows" class="color-rows"></div>
+            <button type="button" id="add-color" class="secondary small">Add a color</button>
+            <span class="hint">Up to four. Give a color a role if you know it.</span>
+            <span class="hint warn" id="color-msg" aria-live="polite"></span>
+            <div id="colors-found"></div>
+          </div>
+          <div class="reveal" data-show="colorChoice=suggest|undecided">
+            <label class="field">Any colors you’d like us to consider? <span class="hint">Optional</span>
+              <input type="text" data-bind="preferredColors" placeholder="For example: deep green, something warm"></label>
+          </div>
+        </section>
+
+        <section class="step" data-step="fonts">
+          <h1 class="q">Do you use particular fonts?</h1>
+          <p class="q-help">Know only one? Add it and we’ll suggest the other.</p>
+          <div class="choices">
+            <label class="choice"><input type="radio" name="fontChoice" value="have"><span class="choice-title">Yes, add my fonts</span></label>
+            <label class="choice"><input type="radio" name="fontChoice" value="suggest"><span class="choice-title">Suggest some</span></label>
+            <label class="choice"><input type="radio" name="fontChoice" value="undecided"><span class="choice-title">Keep this undecided</span></label>
+          </div>
+          <div class="reveal" data-show="fontChoice=have">
+            <div class="two-col">
+              <label class="field">Heading font <input type="text" data-bind="fonts.heading" placeholder="Archivo Black"></label>
+              <label class="field">Body font <input type="text" data-bind="fonts.body" placeholder="Work Sans"></label>
+            </div>
+            <span class="hint">Google Fonts names show in the preview.</span>
+          </div>
+        </section>
+
+        <section class="step" data-step="materials">
+          <h1 class="q">Anything else about your current look?</h1>
+          <p class="q-help">Rules from a brand guide, or what to keep or change about past posts.</p>
+          <label class="field"><span class="sr-only">Your notes</span><textarea data-bind="brandNotes" rows="4" placeholder="For example: always use the yellow date badge"></textarea></label>
+          <button type="button" class="link" id="materials-quick-intake">Scan a link or screenshots</button>
+        </section>
+
+        <section class="step" data-step="direction">
+          <h1 class="q">How should we treat your current look?</h1>
+          <p class="q-help">Your logo is always kept as supplied.</p>
+          <div class="choices">
+            <label class="choice"><input type="radio" name="direction" value="keep"><span class="choice-title">Keep it</span><span class="choice-desc">Use our colors and fonts exactly. Fill in only what’s missing.</span></label>
+            <label class="choice"><input type="radio" name="direction" value="refine"><span class="choice-title">Refine it</span><span class="choice-desc">Keep our colors and fonts. Make everything around them more consistent.</span></label>
+            <label class="choice"><input type="radio" name="direction" value="explore"><span class="choice-title">Explore something new</span><span class="choice-desc">Our colors and fonts are a starting point you may change.</span></label>
+          </div>
+        </section>
+
+        <section class="step" data-step="orgName">
+          <h1 class="q"><label for="f-orgName">What’s your organization called?</label></h1>
+          <input id="f-orgName" class="big-input" type="text" data-bind="orgName" placeholder="Type your answer here">
+        </section>
+
+        <section class="step" data-step="orgType">
+          <h1 class="q">What kind of organization is it?</h1>
+          <div class="choices">
+            <label class="choice"><input type="radio" name="orgType" value="Student club"><span class="choice-title">Student club</span></label>
+            <label class="choice"><input type="radio" name="orgType" value="Nonprofit"><span class="choice-title">Nonprofit</span></label>
+            <label class="choice"><input type="radio" name="orgType" value="Small business"><span class="choice-title">Small business</span></label>
+            <label class="choice"><input type="radio" name="orgType" value="Startup"><span class="choice-title">Startup</span></label>
+            <label class="choice"><input type="radio" name="orgType" value="Other"><span class="choice-title">Something else</span></label>
+          </div>
+        </section>
+
+        <section class="step" data-step="mission">
+          <h1 class="q"><label for="f-mission">What do you do, and why does it matter?</label></h1>
+          <p class="q-help">A sentence or two is plenty.</p>
+          <textarea id="f-mission" class="big-input" data-bind="mission" rows="3" placeholder="Type your answer here"></textarea>
+        </section>
+
+        <section class="step" data-step="audience">
+          <h1 class="q"><label for="f-audience">Who do you want to reach on Instagram?</label></h1>
+          <textarea id="f-audience" class="big-input" data-bind="audience" rows="2" placeholder="For example: first-year students who like the outdoors"></textarea>
+        </section>
+
+        <section class="step" data-step="personality">
+          <h1 class="q">If you were a person, how would you come across?</h1>
+          <p class="q-help">Pick up to 3.</p>
+          <div class="choices multi" id="traits" data-hint="traits-hint"></div>
+          <span class="hint warn" id="traits-hint" aria-live="polite"></span>
+          <label class="field">Anything to add in your own words? <span class="hint">Optional</span><input type="text" data-bind="personalityNotes"></label>
+        </section>
+
+        <section class="step" data-step="style">
+          <h1 class="q">Which visual styles feel right?</h1>
+          <p class="q-help">Pick up to 3.</p>
+          <div class="choices multi" id="styles" data-hint="styles-hint"></div>
+          <span class="hint warn" id="styles-hint" aria-live="polite"></span>
+          <label class="field">Designs or accounts you admire, and why <span class="hint">Optional</span><input type="text" data-bind="styleNotes"></label>
+        </section>
+
+        <section class="step" data-step="avoid">
+          <h1 class="q"><label for="f-avoid">Anything we should avoid?</label></h1>
+          <p class="q-help">Colors, styles, symbols or tones that don’t fit you.</p>
+          <textarea id="f-avoid" class="big-input" data-bind="avoid" rows="2" placeholder="Type your answer here"></textarea>
+        </section>
+
+        <section class="step" data-step="references">
+          <h1 class="q"><label for="f-references">What makes you recognizable?</label></h1>
+          <p class="q-help">Activities, objects, places, materials, symbols or stories connected to you. Our design ideas come from these. Be specific: “the old greenhouse behind the dining hall” beats “campus.”</p>
+          <textarea id="f-references" class="big-input" data-bind="references" rows="4" placeholder="Type your answer here"></textarea>
+        </section>
+
+        <section class="step" data-step="contentTypes">
+          <h1 class="q">What do you post?</h1>
+          <p class="q-help">Choose all that apply.</p>
+          <div class="choices multi" id="content-types" data-hint="ct-hint"></div>
+          <span class="hint warn" id="ct-hint" aria-live="polite"></span>
+        </section>
+
+        <section class="step" data-step="mostOften">
+          <h1 class="q">Which do you post most often?</h1>
+          <p class="q-help">Pick up to 3.</p>
+          <div class="choices multi" id="most-often" data-hint="mo-hint"></div>
+          <span class="hint warn" id="mo-hint" aria-live="polite"></span>
+        </section>
+
+        <section class="step" data-step="facts">
+          <h1 class="q"><label for="f-facts">Any real facts we can use?</label></h1>
+          <p class="q-help">Dates, numbers or quotes for posts. We only use what you list here and never make facts up.</p>
+          <textarea id="f-facts" class="big-input" data-bind="facts" rows="3" placeholder="Type your answer here"></textarea>
+        </section>
+
+        <section class="step" data-step="review">
+          <h1 class="q">Here’s what we have</h1>
+          <p class="q-help">Check it over, then generate your brand kit.</p>
+          <dl id="review-list" class="review"></dl>
+          <div id="review-needed"></div>
+          <div class="actions">
+            <button type="button" id="btn-generate" class="primary big" disabled aria-describedby="gen-note">Generate brand kit</button>
+            <p id="gen-note" class="hint" aria-live="polite">Checking the live connection…</p>
+            <ol id="pipeline" class="pipeline" aria-live="polite" hidden></ol>
+            <div id="gen-error" class="error-box" role="alert" hidden></div>
+            <button type="button" id="btn-sample" class="link">Preview the layout with sample data instead</button>
+          </div>
+          <details>
+            <summary>Brief data (exactly what gets sent to the API)</summary>
+            <pre id="brief-json"></pre>
+          </details>
+        </section>
+      </form>
+
+      <div id="pv" class="pv" hidden aria-label="Preview">
+        <div id="pv-tile" class="pv-tile"></div>
+        <div id="pv-swatches" class="pv-swatches"></div>
+      </div>
+
+      <div class="step-nav">
+        <button type="button" id="btn-next" class="primary">OK</button>
+        <span id="enter-hint" class="enter-hint">press <kbd>Enter</kbd></span>
+        <span id="step-msg" class="hint warn" aria-live="polite"></span>
+      </div>
+    </section>
+
+    <section id="view-reference" hidden>
+      <div class="sheet-tools">
+        <button type="button" id="reference-back" class="plain-control">New scan</button>
+        <label id="reference-viewport-control" hidden><span class="sr-only">Viewport</span><select id="reference-viewport" aria-label="Viewport"></select></label>
+        <button type="button" id="ask-website" class="plain-control" aria-controls="sheet-question-form" aria-expanded="false" hidden>Ask this sheet</button>
+        <button type="button" id="analyze-website" class="plain-control" hidden>Explain design</button>
+        <details id="figma-menu"><summary>Figma</summary><div class="figma-options">
+          <button type="button" class="plain-control" id="figma-download">Download kit</button>
+          <details><summary>Set up importer</summary>
+            <p>In Figma desktop, choose Plugins → Development → New plugin. Choose Design and Run once. Replace its code.js with the file below.</p>
+            <a href="designkit-import.js" download="code.js">Download importer</a>
+            <p>Run your plugin, then choose the downloaded kit.</p>
+          </details>
+        </div></details>
+        <button type="button" id="reference-use" class="plain-control">Use in brief</button>
+      </div>
+      <form id="sheet-question-form" class="sheet-question" hidden>
+        <label for="sheet-question-input">Ask about this design</label>
+        <div class="research-entry">
+          <input id="sheet-question-input" maxlength="320" required placeholder="What changes about the heading on mobile?" autocomplete="off">
+          <button id="sheet-question-submit" type="submit" class="primary">Ask</button>
+        </div>
+        <div class="question-suggestions" aria-label="Example questions">
+          <button type="button" class="link">How does the heading change on mobile?</button>
+          <button type="button" class="link">Where is the accent color used?</button>
+        </div>
+        <small class="hint">Uses Hopscotch credits. Sends your question and measured values.</small>
+      </form>
+      <section id="reference-analysis" class="k-section" aria-label="Website analysis" hidden>
+        <p id="reference-analysis-status" role="status" tabindex="-1"></p>
+        <details id="website-run"><summary>Run details</summary>
+          <ol id="reference-timeline" class="pipeline" hidden></ol>
+          <p id="website-usage" class="hint"></p>
+        </details>
+        <div id="reference-claims"></div>
+      </section>
+      <div id="website-reference"></div>
+    </section>
+
+    <dialog id="visual-comparison" aria-labelledby="compare-title">
+      <div class="compare-content">
+        <header class="compare-header"><div><p class="compare-source"></p><h2 id="compare-title">Desktop vs mobile</h2></div>
+          <button type="button" class="compare-close" autofocus aria-label="Close comparison">Close</button></header>
+        <p role="status" class="compare-status"></p>
+        <div class="compare-choices" role="group" aria-label="Reviewed changes"></div>
+        <button type="button" class="compare-retry plain-control" hidden>Try again</button>
+        <div class="compare-pair"></div>
+      </div>
+    </dialog>
+
+    <!-- KIT -->
+    <section id="view-kit" hidden>
+      <div class="kit-toolbar">
+        <button type="button" id="btn-back" class="secondary">Back to brief</button>
+        <button type="button" id="btn-open-content" class="secondary" hidden>Type what you want</button>
+      </div>
+      <div id="kit-empty" class="empty">
+        <h1>No brand kit yet</h1>
+        <p>Finish the brief and select Generate brand kit, or preview the layout with clearly labeled sample data.</p>
+        <button type="button" id="btn-sample-2" class="primary">Preview template with sample data</button>
+      </div>
+      <div id="kit-root" class="kit"></div>
+      <section id="content-request" class="k-section" hidden aria-labelledby="content-title">
+        <h2 id="content-title">Type what you want</h2>
+        <form id="content-form">
+          <label class="field" for="content-prompt">Describe the post or campaign</label>
+          <textarea id="content-prompt" class="big-input" rows="3" maxlength="1200" required
+            placeholder="Make a member spotlight template or plan a nine-post campaign."></textarea>
+          <button type="submit" id="btn-run-content" class="primary">Create draft</button>
+        </form>
+        <p id="content-status" class="hint" role="status"></p>
+        <ol id="content-timeline" class="pipeline" aria-label="Specialist progress" hidden></ol>
+        <div id="content-results"></div>
+      </section>
+      <details id="exchange" class="exchange" hidden>
+        <summary>What each agent sent and received</summary>
+        <p class="hint">Saved on your computer in logs/last-exchange.json. It never includes your API key.</p>
+        <pre id="exchange-json"></pre>
+      </details>
+    </section>
+
+    <!-- FEED -->
+    <section id="view-feed" hidden>
+      <section class="k-section">
+        <h1>Instagram plan</h1>
+        <p id="feed-empty">Approve a nine-post campaign from your kit to see its grid here.</p>
+        <div id="feed-ready" hidden>
+          <label class="field">Preview
+            <select id="feed-view">
+              <option value="profile">Profile order · newest first</option>
+              <option value="posting">Posting order · earliest first</option>
+            </select>
+          </label>
+          <p id="feed-pattern"></p>
+          <p class="hint">Drag posts or use the order buttons. Adding another post shifts the profile grid.</p>
+          <ol class="feed-grid" id="feed-grid"></ol>
+          <p id="feed-status" class="hint" role="status"></p>
+          <button id="feed-back-kit" type="button" class="secondary">Back to templates</button>
+        </div>
+      </section>
+    </section>
+  </main>
+
+  <script type="module" src="app.js?v=1.1"></script>
+</body>
+</html>

@@ -1,0 +1,8 @@
+node_modules/
+dist/
+scan-output/
+.env*
+.google-token.json
+.hopscotch-check.json
+logs/
+.DS_Store
