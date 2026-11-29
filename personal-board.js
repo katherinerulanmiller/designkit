@@ -68,7 +68,7 @@ export function personalBoard(el) {
     } catch { unavailable(); return false; }
   }
 
-  function saveButton(page, selection) {
+  function saveButton(page, selection, loadImage) {
     const {source, label, device = 'Desktop'} = page;
     let url;
     try { url = new URL(source); } catch { return null; }
@@ -79,8 +79,11 @@ export function personalBoard(el) {
     reflect(button);
     button.onclick = async () => {
       button.disabled = true;
-      await change(pin, !items.has(pin.id));
-      button.disabled = false;
+      try {
+        const save = !items.has(pin.id);
+        const image = save && loadImage ? await loadImage() : null;
+        await change(image ? {...pin, image} : pin, save);
+      } finally { button.disabled = false; }
     };
     return button;
   }

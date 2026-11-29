@@ -1,3 +1,4 @@
+import { typeActions } from './type-inspector.js';
 import { detailPicker } from './pick-detail.js';
 import { personalBoard } from './personal-board.js';
 import { createComparisonView } from './compare-view.js';
@@ -645,7 +646,7 @@ function sheetMark(logo, page, index, featured, example) {
         logo.asset && !example ? el('a', {href:logo.asset, target:'_blank', rel:'noopener noreferrer'}, 'Source') : null)));
 }
 
-function sheetType(page, siblings, showEvidence, example) {
+function sheetType(page, siblings, showEvidence, example, inspectHeading) {
   const groups = new Map();
   for (const font of page.reference.fonts) {
     const rendered = renderedFontNames(font);
@@ -663,9 +664,14 @@ function sheetType(page, siblings, showEvidence, example) {
       const proof = font.evidence;
       const metrics = proof?.value.split(' · ').slice(1).join(' · ');
       const name = [font.role, metrics].filter(Boolean).join(' · ');
-      return el('li', {}, proof ? el('button', {class:'type-evidence', type:'button', onclick:() => showEvidence(proof.id)}, name) : name,
-        !example ? board.saveButton(page, {kind:'Font', key:[group.source,group.names,font.role,proof?.value], title,
-          detail:[group.source,name].filter(Boolean).join(' · '), image:font.specimen}) : null,
+      const actions = !example && typeActions(page, font, {
+        kind:'Font', key:[group.source,group.names,font.role,proof?.value], title,
+        detail:[group.source,name,proof?.sampleText].filter(Boolean).join(' · '),
+      }, el, board);
+      const inspect = actions ? actions.open : () => showEvidence(proof.id);
+      return el('li', {}, proof ? el('button', {class:'type-evidence', type:'button', 'data-role':font.role,
+        'aria-label':'Inspect ' + name, 'aria-haspopup':actions ? 'dialog' : null, onclick:inspect}, name) : name,
+        actions ? actions.save() : null,
         imageDownload(font.specimen, assetName(page) + '-' + font.role.toLowerCase().replace(/[^a-z0-9]+/g, '-') + '-specimen', 'Specimen PNG'));
     });
     return el('div', {class:'sheet-face'},
@@ -678,7 +684,7 @@ function sheetType(page, siblings, showEvidence, example) {
     const proof = p.reference.fonts.find(f => f.role === 'Heading')?.evidence;
     const size = proof?.value?.match(/·\s*([\d.]+)px/)?.[1];
     if (!size) return [];
-    return [el('button', {type:'button', class:'type-evidence', onclick:() => showEvidence(proof.id)},
+    return [el('button', {type:'button', class:'type-evidence', onclick:() => inspectHeading(p)},
       (p.device || 'Desktop') + ' ' + Number(Number(size).toFixed(1)) + ' px')];
   });
   return el('section', {class:'type-section'}, el('h2', {}, 'Typography'),
@@ -743,7 +749,11 @@ function renderWebsiteReference(pages, { example, warnings = [], unavailableView
         el('section', {class:'sheet-identity'}, el('h2', {}, 'Logo'),
           primary ? sheetMark(primary.logo, page, primary.i, true, example) : el('p', {class:'hint'}, 'No logo image was captured.')),
         sheetPalette(page, Boolean(example), clickEvidence)),
-      sheetType(page, siblings, clickEvidence, example),
+      sheetType(page, siblings, clickEvidence, example, target => {
+        const index = pages.indexOf(target);
+        selectViewport(index);
+        sheets[index].querySelector('.type-evidence[data-role="Heading"]')?.click();
+      }),
       otherMarks.length > 0 ? el('section', {class:'other-marks'}, el('h2', {}, 'Other marks and images'),
         el('div', {class:'marks-grid'}, ...otherMarks.map(({logo,i}) => sheetMark(logo,page,i,false,example)))) : null,
       sheetCaptures(siblings, page, picked => selectViewport(pages.indexOf(picked), true), warnings),
@@ -812,6 +822,9 @@ function renderWebsiteReference(pages, { example, warnings = [], unavailableView
     if (focusCapture) sheets[index]?.querySelector('.capture-choice[aria-pressed="true"]')?.focus();
   };
   selectViewport(0);
+  if (location.hash === '#heading') {
+    sheets[0]?.querySelector('.type-evidence[data-role="Heading"]')?.click();
+  }
   if (location.hash === '#pick' && !$('pick-detail').hidden) {
     $('pick-detail').click();
     history.replaceState(null,'',location.pathname+location.search);
