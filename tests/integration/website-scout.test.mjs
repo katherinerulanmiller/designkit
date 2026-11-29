@@ -103,6 +103,21 @@ try {
   }}), /disallows/);
   assert.deepEqual(delegatedRequests,[base+'/robots.txt','https://en.clubs.example/robots.txt']);
   console.log('PASS  delegated language-subdomain robots rules apply to the original website');
+  const assetsSeen = [];
+  const hosted = await scoutWebsite(base, {includeAbout:false, fetchResource:async url => {
+    assetsSeen.push(url.href);
+    if (url.pathname === '/robots.txt') return fixtures['/robots.txt'];
+    if (url.href === base + '/') return reply('<link rel="stylesheet" href="https://static.clubs.example/brand.css"><link rel="stylesheet" href="https://static.clubs.example/private/test.css"><div id="app"></div><script src="https://static.clubs.example/app.js"></script>');
+    if (url.href === 'https://static.clubs.example/brand.css') return reply('h1 { color: #137647 }', 'text/css');
+    if (url.href === 'https://static.clubs.example/app.js') return reply('setTimeout(() => { document.querySelector("#app").innerHTML = "<h1>Site identity</h1><button>Register for meetings</button>"; }, 800);', 'application/javascript');
+    return reply('', 'text/plain',404);
+  }});
+  assert(!assetsSeen.includes('https://static.clubs.example/private/test.css'));
+  assert(assetsSeen.includes('https://static.clubs.example/robots.txt'));
+  assert(hosted.pages.every(p => p.reference.colors.some(c => c.hex === '#137647') &&
+    p.reference.controls.some(c => c.text === 'Register for meetings')));
+  assert(hosted.warnings.some(w => w.includes('a stylesheet could not load')));
+  console.log('PASS  delayed script content and first-party asset CSS appear in both captures while disallowed styles stay blocked');
   const result = await scoutWebsite(base, { fetchResource });
   assert.equal(result.pages.length, 3);
   assert.equal(result.pages[0].device, 'Desktop');

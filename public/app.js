@@ -736,7 +736,7 @@ async function openWebsiteScan(endpoint, data, research = false) {
     scoutAttempted = true;
     goTo('findings');
   }
-  status.textContent = 'Scanning desktop and mobile…';
+  status.textContent = data?.review ? 'Capturing both views, then checking AI design notes…' : 'Scanning desktop and mobile…';
   try {
     const response = await fetch(endpoint, data ? {
       method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data),
@@ -768,7 +768,15 @@ async function openWebsiteScan(endpoint, data, research = false) {
     if (publishedGallery && body.analysis) {
       $('reference-analysis').hidden = false;
       $('reference-analysis-status').textContent = 'Reviewed brand observations · Captured ' + body.date;
-      $('website-run').hidden = true;
+      const agents = body.analysis.agents;
+      $('website-run').hidden = !Array.isArray(agents);
+      if (Array.isArray(agents)) {
+        $('website-run').open = false;
+        $('reference-timeline').replaceChildren(...agents.map(agent =>
+          el('li', {}, agent.agent + ' · ' + agent.status + (Number.isFinite(agent.ms) ? ' · ' + (agent.ms / 1000).toFixed(1) + ' s' : ''))));
+        $('reference-timeline').hidden = false;
+        $('website-usage').textContent = body.analysis.approved + ' of ' + body.analysis.proposed + ' proposed observations published.';
+      }
       $('reference-claims').replaceChildren(...(body.analysis.notes || []).map(note => el('p', {class:'hint'}, note)), ...claimCards(body.analysis.claims));
     }
     if (research && !available) status.textContent = 'No design evidence was available for this website.';
@@ -809,7 +817,7 @@ $('show-design-notes').addEventListener('click', () => $('reference-analysis-sta
 $('analyze-website').addEventListener('click', () => runWebsiteAnalysis());
 
 function claimCards(claims) {
-  return claims.map(claim => el('article', { class: 'reference-claim' }, el('h3', {}, claim.title), el('p', {}, claim.explanation),
+  return claims.map(claim => el('article', { class: 'reference-claim' }, claim.agent ? el('small', {class:'hint'}, claim.agent) : null, el('h3', {}, claim.title), el('p', {}, claim.explanation),
           ...claim.evidenceIds.map((id, index) => {
             const target = websiteEvidence.get(id);
             const label = target ? [target.page.label, target.page.device, target.item.label].filter(Boolean).join(' · ') : 'Evidence ' + (index + 1);

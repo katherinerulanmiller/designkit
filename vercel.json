@@ -6,7 +6,7 @@
   "functions": {
     "api/scout/research.js": {
       "maxDuration": 240,
-      "includeFiles": "node_modules/@sparticuz/chromium/bin/**"
+      "includeFiles": "{node_modules/@sparticuz/chromium/bin/**,lib/website-scout.js,scripts/sandbox-capture.mjs}"
     }
   }
 }

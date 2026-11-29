@@ -8,9 +8,9 @@ The public GitHub Pages gallery contains real, dated brand sheets for Google, Py
 
 ## Run the full scanner
 
-Visitors can paste a public URL into the Vercel app without signing in. The GitHub Pages URL field opens the same live scanner. Vercel renders the homepage’s HTML and CSS in two viewports with page scripts disabled. Script-drawn content may be missing. Each visitor’s scan returns to their browser and is not added to the public gallery.
+Visitors can paste a public URL into the Vercel app without signing in. The GitHub Pages URL field opens the same live scanner. Production uses a short-lived Vercel Sandbox with a clean Chromium snapshot for each scan. The browser loads permitted presentation scripts and assets, including the site’s static asset hosts, and waits for visible content before measuring. The Hopscotch credential stays in the calling function. Sites that block automation or depend on unsupported external services can still produce partial sheets. Each visitor’s scan returns to their browser and is not added to the public gallery.
 
-The optional **Include AI design notes** checkbox appears only when the production project has a private HOPSCOTCH_API_KEY environment variable. It sends measured values to the two analysts and the evidence reviewer. Public examples already contain recorded, reviewed observations. Configure the variable in Vercel and redeploy to enable new reviews.
+The optional **Include AI design notes** checkbox appears only when the production project has a private HOPSCOTCH_API_KEY environment variable. It sends measured values to the two analysts and the evidence reviewer. Public examples already contain recorded, reviewed observations. Production is configured for fresh reviews. The private production variable DESIGNKIT_BROWSER_SNAPSHOT identifies the clean runtime image. A deployment without a snapshot uses the limited HTML/CSS renderer and labels the result.
 
 For the interactive local app, clone this repository and start the Node server.
 

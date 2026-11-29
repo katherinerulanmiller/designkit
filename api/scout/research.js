@@ -1,6 +1,7 @@
 import { gzipSync } from 'node:zlib';
 import { chromium } from 'playwright';
 import serverChromium from '@sparticuz/chromium';
+import { captureInSandbox } from '../../lib/hosted-browser.js';
 import { scoutWebsite } from '../../lib/website-scout.js';
 
 let binary;
@@ -49,14 +50,17 @@ export default async function handler(req, res) {
   if (running) return fail(429,'Another scan is running. Try again in a moment.');
   running = true;
   try {
-    const scan = await scoutWebsite(url, {includeAbout:false, launchBrowser:launchHostedBrowser, allowPageScripts:false});
+    const scan = process.env.DESIGNKIT_BROWSER_SNAPSHOT
+      ? await captureInSandbox(url, process.env.DESIGNKIT_BROWSER_SNAPSHOT)
+      : await scoutWebsite(url, {includeAbout:false, launchBrowser:launchHostedBrowser, allowPageScripts:false});
     if (req.body.review === true && process.env.HOPSCOTCH_API_KEY) {
       try {
         const {analyzeWebsite, referenceEvidence} = await import('../../lib/website-analysis.js');
         const model = {model:'anthropic/claude-sonnet-5-5', structuredMode:'json_schema'};
         const reviewer = {model:'anthropic/claude-haiku-5-5', structuredMode:'json_schema'};
-        const {claims, notes} = await analyzeWebsite(referenceEvidence(scan.pages), model, reviewer, () => {});
-        scan.analysis = {claims, notes};
+        const {claims, notes, timeline, proposed} = await analyzeWebsite(referenceEvidence(scan.pages), model, reviewer, () => {});
+        scan.analysis = {claims, notes, proposed, approved:claims.length,
+          agents:timeline.map(({agent, status, ms}) => ({agent, status, ms}))};
         scan.date = new Date().toISOString().slice(0,10);
       } catch {
         scan.warnings.push('AI review did not finish. The measurements are available.');

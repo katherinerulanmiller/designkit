@@ -16,6 +16,7 @@
   },
   "dependencies": {
     "@sparticuz/chromium": "153.0.0",
+    "@vercel/sandbox": "4.0.0",
     "ajv": "^8.20.0",
     "dotenv": "^16.4.5",
     "express": "^4.19.2",
