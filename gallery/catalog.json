@@ -1,0 +1,17 @@
+[
+  {
+    "slug": "google",
+    "name": "Google",
+    "url": "https://www.google.com/"
+  },
+  {
+    "slug": "python",
+    "name": "Python",
+    "url": "https://www.python.org/"
+  },
+  {
+    "slug": "a11y",
+    "name": "The A11Y Project",
+    "url": "https://www.a11yproject.com/"
+  }
+]
