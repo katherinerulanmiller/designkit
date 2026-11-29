@@ -127,6 +127,24 @@ try {
   assert.equal(desktopOnly.unavailableViews[0].device, 'Mobile');
   assert.equal(desktopOnly.unavailableViews[0].reason, 'the page styles did not load');
   console.log('PASS  blank and failed-style views are withheld, and simple valid views remain available');
+  const lowerHeadings = await capturePair(
+    '<main><h1 hidden>Hidden</h1><h5>Minor detail</h5><h3>Latest release</h3></main>',
+    '<main><h6>Small print</h6></main>');
+  const ariaHeadings = await capturePair(
+    '<main><h3>Section</h3><div role="heading" aria-level="2">Primary section</div></main>',
+    '<main><div role="heading">Guide</div><h4>Detail</h4></main>');
+  for (const [page, text] of [
+    [lowerHeadings.pages[0], 'Latest release'], [lowerHeadings.pages[1], 'Small print'],
+    [ariaHeadings.pages[0], 'Primary section'], [ariaHeadings.pages[1], 'Guide'],
+  ]) {
+    const heading = page.reference.fonts.find(font => font.role === 'Heading');
+    assert.equal(heading?.evidence.sampleText, text);
+    assert(heading.evidence.box[2] > 0 && heading.evidence.box[3] > 0);
+    assert(page.reference.colors.some(c => c.evidence.some(e =>
+      e.label === 'Heading text' && e.box.every((v, i) => v === heading.evidence.box[i]))));
+    assert(page.comparisonRegions.some(region => region.label === 'Heading'));
+  }
+  console.log('PASS  deeper HTML and ARIA headings supply measured font, color and screenshot evidence');
   const requestedDevices = [];
   const dynamic = await scoutWebsite(base, {fetchResource: async (url, signal, limit, charge, agent) => {
     if (url.pathname === '/robots.txt') return fixtures['/robots.txt'];
@@ -175,6 +193,7 @@ try {
   const prose = await capturePair(...Array(2).fill(`<main><p style="font-size:48px">Open source</p>
     <p style="margin-top:1000px;font-size:18px">Here is the explanatory paragraph just beyond the first screen.</p></main>`));
   assert(prose.pages.every(p => p.reference.fonts.find(f => f.role === 'Body copy').evidence.value.includes('18px')));
+  assert(prose.pages.every(p => !p.reference.fonts.some(f => f.role === 'Heading')));
   console.log('PASS  body type cites editorial prose even when the only visible paragraph is a display title');
   const large = await scoutWebsite(base, {fetchResource:redirectFixture});
   assert.equal(large.pages[0].source, 'https://www.clubs.example/');
