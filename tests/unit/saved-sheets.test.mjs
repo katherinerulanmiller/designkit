@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {chromium} from 'playwright';
 
-test('shareable examples load saved captures and review decisions without a scan', async t => {
+async function openGallery(t) {
   const browser = await chromium.launch({chromiumSandbox:true});
   t.after(() => browser.close());
   const page = await browser.newPage();
@@ -27,6 +27,11 @@ test('shareable examples load saved captures and review decisions without a scan
     }
     return route.fulfill({path:new URL('.' + pathname, root).pathname});
   });
+  return {page, host, root, unexpected};
+}
+
+test('shareable examples load saved captures and review decisions without a scan', async t => {
+  const {page, host, root, unexpected} = await openGallery(t);
   await page.goto(host + '/?sheet=bootstrap');
   const sheets = page.getByRole('navigation', {name:'Saved brand sheets'});
   await sheets.waitFor();
@@ -94,4 +99,65 @@ test('shareable examples load saved captures and review decisions without a scan
   }
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
   assert.deepEqual(unexpected, []);
+});
+
+
+test('a personal board preserves selected assets from different sites and searches them without model calls', async t => {
+  const {page, host, root, unexpected} = await openGallery(t);
+  const google = JSON.parse(await readFile(new URL('gallery/google.json', root)));
+  const googleSource = google.pages[0].source;
+  const errors = [];
+  page.on('pageerror', error => errors.push(error.message));
+  await page.goto(host);
+  const opener = page.locator('#open-board');
+  const dialog = page.getByRole('dialog', {name:'My board'});
+  const search = dialog.getByRole('searchbox');
+  const pins = dialog.locator('.board-pin');
+  await opener.click();
+  await dialog.getByText(/to start your board/).waitFor();
+  await page.keyboard.press('Escape');
+
+  await page.goto(host + '/?sheet=google');
+  const sheet = page.locator('.website-sheet:visible');
+  await sheet.waitFor();
+  const saveColor = sheet.locator('.sheet-palette .pin-action').first();
+  await saveColor.click();
+  await page.getByRole('button', {name:'My board (1)',exact:true}).waitFor();
+  assert.equal(await saveColor.getAttribute('aria-pressed'),'true');
+  await saveColor.click();
+  await page.getByRole('button', {name:'My board',exact:true}).waitFor();
+  await saveColor.click();
+  await page.getByRole('button', {name:'My board (1)',exact:true}).waitFor();
+  await sheet.locator('.sheet-face .pin-action').first().click();
+  await page.getByRole('button', {name:'My board (2)',exact:true}).waitFor();
+
+  await page.goto(host + '/?sheet=bootstrap');
+  await sheet.locator('.featured-mark .pin-action').click();
+  await page.getByRole('button', {name:'My board (3)',exact:true}).waitFor();
+  await page.reload();
+  await page.getByRole('button', {name:'My board (3)',exact:true}).waitFor();
+  await opener.click();
+  assert.equal(await pins.count(),3);
+  await search.fill('google font');
+  assert.equal(await pins.count(),1);
+  assert.match(await pins.first().innerText(),/Arial/);
+  assert.equal(await pins.first().locator('footer a').getAttribute('href'), googleSource);
+  await pins.first().locator('img').evaluate(img => img.decode());
+  await search.fill('#3186ff');
+  assert.equal(await pins.count(),1);
+  await search.fill('Bootstrap');
+  assert.equal(await pins.count(),1);
+  await pins.first().locator('img').evaluate(img => img.decode());
+  await search.fill('not-on-my-board');
+  await dialog.getByText(/No matching saves/).waitFor();
+  await search.fill('');
+  await page.setViewportSize({width:320,height:750});
+  assert(await dialog.evaluate(d => d.scrollWidth <= d.clientWidth));
+  await pins.first().getByRole('button',{name:/Remove/}).click();
+  await dialog.getByText('2 saved items',{exact:true}).waitFor();
+  await page.reload();
+  await page.getByRole('button', {name:'My board (2)',exact:true}).waitFor();
+  assert.equal(await sheet.locator('.featured-mark .pin-action').getAttribute('aria-pressed'),'false');
+  assert.deepEqual(errors,[]);
+  assert.deepEqual(unexpected,[]);
 });

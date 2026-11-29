@@ -1,3 +1,5 @@
+import { detailPicker } from './pick-detail.js';
+import { personalBoard } from './personal-board.js';
 import { createComparisonView } from './compare-view.js';
 import { declaredFontNames, designTokens, renderedFontNames } from './design-tokens.js';
 import { PUBLIC_WEBSITE_EXAMPLES } from './website-examples.js';
@@ -448,6 +450,7 @@ $('scout-url').addEventListener('input', () => {
 const hosting = document.documentElement.dataset.hosting;
 const savedSheet = new URLSearchParams(location.search).get('sheet');
 const publishedGallery = hosting === 'pages' || hosting === 'live' || savedSheet !== null;
+const board = personalBoard(el);
 const visualComparison = createComparisonView($('visual-comparison'), el);
 let activeWebsiteScan = null;
 let revealWebsiteEvidence = null;
@@ -616,9 +619,11 @@ function sheetPalette(page, example, showEvidence) {
     const proof = color.evidence?.[0];
     const ink = /^#[0-9a-f]{6}$/i.test(color.hex) ? color.hex : 'transparent';
     const use = color.uses?.[0] || proof?.label || '';
-    return el(proof ? 'button' : 'div', {class:'sheet-swatch',
+    const swatch = el(proof ? 'button' : 'div', {class:'sheet-swatch',
       ...(proof ? {type:'button', 'aria-label':color.hex + ' · ' + use, onclick:() => showEvidence(proof.id)} : {})},
       el('i', {'aria-hidden':'true', style:'background:' + ink}), el('span', {}, color.hex), el('small', {}, use));
+    return el('div', {class:'swatch-with-save'}, swatch,
+      !example && ink !== 'transparent' ? board.saveButton(page, {kind:'Color', key:ink.toUpperCase(), title:ink, detail:color.uses?.join(' · ') || use}) : null);
   });
   return el('section', {class:'sheet-palette'},
     el('div', {class:'section-head'}, el('h2', {}, 'Color palette'),
@@ -634,11 +639,13 @@ function sheetMark(logo, page, index, featured, example) {
     el('div', {class:'mark-stage'}, el('div', {class:'mark-mount', style:markBackdrop(logo.backdrop)},
       el('img', {src:logo.image, alt:logo.label || label}))),
     el('figcaption', {}, el('span', {}, label),
-      el('div', {}, imageDownload(logo.image, assetName(page) + '-mark-' + (index + 1)),
+      el('div', {}, !example ? board.saveButton(page, {kind:'Logo', key:[logo.asset || '',logo.label,index], title:logo.label || label,
+          detail:label, image:logo.image, backdrop:markBackdrop(logo.backdrop)}) : null,
+        imageDownload(logo.image, assetName(page) + '-mark-' + (index + 1)),
         logo.asset && !example ? el('a', {href:logo.asset, target:'_blank', rel:'noopener noreferrer'}, 'Source') : null)));
 }
 
-function sheetType(page, siblings, showEvidence) {
+function sheetType(page, siblings, showEvidence, example) {
   const groups = new Map();
   for (const font of page.reference.fonts) {
     const rendered = renderedFontNames(font);
@@ -657,6 +664,8 @@ function sheetType(page, siblings, showEvidence) {
       const metrics = proof?.value.split(' · ').slice(1).join(' · ');
       const name = [font.role, metrics].filter(Boolean).join(' · ');
       return el('li', {}, proof ? el('button', {class:'type-evidence', type:'button', onclick:() => showEvidence(proof.id)}, name) : name,
+        !example ? board.saveButton(page, {kind:'Font', key:[group.source,group.names,font.role,proof?.value], title,
+          detail:[group.source,name].filter(Boolean).join(' · '), image:font.specimen}) : null,
         imageDownload(font.specimen, assetName(page) + '-' + font.role.toLowerCase().replace(/[^a-z0-9]+/g, '-') + '-specimen', 'Specimen PNG'));
     });
     return el('div', {class:'sheet-face'},
@@ -734,7 +743,7 @@ function renderWebsiteReference(pages, { example, warnings = [], unavailableView
         el('section', {class:'sheet-identity'}, el('h2', {}, 'Logo'),
           primary ? sheetMark(primary.logo, page, primary.i, true, example) : el('p', {class:'hint'}, 'No logo image was captured.')),
         sheetPalette(page, Boolean(example), clickEvidence)),
-      sheetType(page, siblings, clickEvidence),
+      sheetType(page, siblings, clickEvidence, example),
       otherMarks.length > 0 ? el('section', {class:'other-marks'}, el('h2', {}, 'Other marks and images'),
         el('div', {class:'marks-grid'}, ...otherMarks.map(({logo,i}) => sheetMark(logo,page,i,false,example)))) : null,
       sheetCaptures(siblings, page, picked => selectViewport(pages.indexOf(picked), true), warnings),
@@ -784,6 +793,9 @@ function renderWebsiteReference(pages, { example, warnings = [], unavailableView
     const selected = pages[index];
     if (!selected) return;
     const hostname = new URL(selected.source).hostname;
+    const pick = !example && detailPicker(selected, el, board);
+    $('pick-detail').hidden = !pick;
+    $('pick-detail').onclick = pick || null;
     $('sheet-kind').textContent = example ? 'Fictional brand sheet' : 'Brand sheet';
     $('sheet-title').textContent = selected.reference.title || hostname;
     const sourceItems = [];
@@ -800,6 +812,10 @@ function renderWebsiteReference(pages, { example, warnings = [], unavailableView
     if (focusCapture) sheets[index]?.querySelector('.capture-choice[aria-pressed="true"]')?.focus();
   };
   selectViewport(0);
+  if (location.hash === '#pick' && !$('pick-detail').hidden) {
+    $('pick-detail').click();
+    history.replaceState(null,'',location.pathname+location.search);
+  }
   viewportSelect.onchange = () => selectViewport(Number(viewportSelect.value));
   revealWebsiteEvidence = id => {
     const target = websiteEvidence.get(id);

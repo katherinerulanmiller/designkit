@@ -1,6 +1,7 @@
 // Clubkit server. The Hopscotch key is read here from process.env and never reaches /public.
 import 'dotenv/config';
 import express from 'express';
+import {packageClipper} from './scripts/package-clipper.mjs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import fs from 'node:fs';
@@ -43,6 +44,12 @@ app.use((req, res, next) => {
   return (req.path.startsWith('/api/export/') ? exportJson : smallJson)(req, res, next);
 });
 // no-cache: the browser always checks for the newest files, so updates show up right away.
+app.get('/designkit-clipper.zip', async (req,res,next) => {
+  try {
+    const host=['localhost','127.0.0.1'].includes(req.hostname) ? req.hostname : 'localhost';
+    res.attachment('designkit-clipper.zip').send(await packageClipper('http://' + host + ':' + PORT + '/'));
+  } catch (error) { next(error); }
+});
 app.use(express.static(path.join(__dirname, 'public'), { setHeaders: (res) => res.setHeader('Cache-Control', 'no-cache') }));
 
 // What the browser may know: whether things are set up. Never the key itself.
