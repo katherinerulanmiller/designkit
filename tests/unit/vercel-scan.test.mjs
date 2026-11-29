@@ -12,6 +12,10 @@ test('the public route rejects bad input before launching a browser', async () =
   assert.equal((await call('GET')).code,405);
   assert.equal((await call('POST',{})).code,400);
   assert.match((await call('POST',{url:'https://www.apple.com/'})).body.error.message,/screenshots/);
+  const spotify = await call('POST',{url:'https://open.spotify.com/', review:true});
+  assert.equal(spotify.code,422);
+  assert.equal(spotify.body.error.code,'SPOTIFY_SCREENSHOTS');
+  assert.equal(spotify.body.analysis,undefined);
 });
 test('the capabilities response exposes only availability', async () => {
   const res=await call('GET',null,{capabilities:'1'});

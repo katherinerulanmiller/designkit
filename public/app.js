@@ -604,7 +604,7 @@ function scanOverview(pages, currentIndex, choose, showEvidence) {
       structureLinks.length ? el('div', {class:'overview-structure'}, el('h3', {}, 'Layout and components'), ...structureLinks) : null));
 }
 
-function renderWebsiteReference(pages, { example, warnings = [], canCompare = false, scanId } = {}) {
+function renderWebsiteReference(pages, { example, warnings = [], unavailableViews = [], canCompare = false, scanId } = {}) {
   pages = pages.filter(page => page.reference);
   const home = ['Desktop', 'Mobile'].map(device => pages.find(page => page.label === 'Home' && page.device === device));
   const available = Boolean(scanId && canCompare && home.every(page => page?.preview && page.viewport));
@@ -653,6 +653,8 @@ function renderWebsiteReference(pages, { example, warnings = [], canCompare = fa
         example ? el('p', {}, 'Fictional example') : null,
         el('h1', {}, reference.title || new URL(source).hostname),
         example ? null : el('a', { href: source, target: '_blank', rel: 'noopener noreferrer' }, new URL(source).hostname)),
+      ...unavailableViews.filter(view => view.label === label).map(view =>
+        el('p', {class:'hint'}, view.device + ' view unavailable — ' + view.reason + '.')),
       scanOverview(pages, index, id => selectViewport(id, true), clickEvidence),
       available && label === 'Home' ? el('div', { class: 'compare-launch' },
         el('button', { class: 'compare-open', type: 'button', 'aria-haspopup': 'dialog', onclick: () => visualComparison.open() },
@@ -746,7 +748,7 @@ async function openWebsiteScan(endpoint, data, research = false) {
       method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data),
     } : undefined);
     const body = await response.json();
-    if (!response.ok) throw new Error(body.error?.message || 'The website could not be inspected.');
+    if (!response.ok) throw Object.assign(new Error(body.error?.message || 'The website could not be inspected.'), {code:body.error?.code});
     status.textContent = research || body.example || body.publicReference ? 'Reference sheet ready.' : [body.findings.length ? 'Review and keep the website findings you want to use.' :
       'No website branding was found.', ...body.warnings].join(' ');
     if (!research) {
@@ -792,7 +794,13 @@ async function openWebsiteScan(endpoint, data, research = false) {
     }
   } catch (error) {
     status.textContent = (error.message || 'The website could not be inspected.') + (research ? '' : ' Continue to enter the basics, or go back to upload screenshots.');
-    if (research) $('local-shot-option').open = true;
+    if (research) {
+      $('local-shot-option').open = true;
+      if (error.code === 'SPOTIFY_SCREENSHOTS') {
+        status.append(' ', el('a', {href:'https://developer.spotify.com/documentation/design', target:'_blank',
+          rel:'noopener noreferrer'}, 'Spotify’s official design guidelines'));
+      }
+    }
   } finally {
     button.disabled = false;
     exampleButton.disabled = false;

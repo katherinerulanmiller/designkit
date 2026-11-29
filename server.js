@@ -129,7 +129,7 @@ app.post(['/api/scout/website', '/api/scout/research'], async (req, res) => {
     const message = error.message?.includes('Executable doesn’t exist') || error.message?.includes("Executable doesn't exist")
       ? 'Install the local browser with npx playwright install chromium, then try again.'
       : error.message?.split('\n')[0];
-    sendError(res, 422, 'WEBSITE_UNAVAILABLE', message || 'The website could not be inspected.');
+    sendError(res, 422, error.code === 'SPOTIFY_SCREENSHOTS' ? error.code : 'WEBSITE_UNAVAILABLE', message || 'The website could not be inspected.');
   } finally {
     websiteScoutRunning = false;
   }

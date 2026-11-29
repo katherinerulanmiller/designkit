@@ -64,6 +64,32 @@ try {
   await assert.rejects(scoutWebsite('https://www.apple.com/', {fetchResource: async () => {attemptedApple = true;}}), /screenshots/);
   assert.equal(attemptedApple, false);
   console.log('PASS  Apple directs the user to supplied screenshots before making a request');
+  for (const url of ['https://open.spotify.com/', 'https://www.spotify.com/us/', 'https://spoti.fi/example', 'https://spotify.link/example']) {
+    let contactedSite = false;
+    await assert.rejects(scoutWebsite(url, {fetchResource:async () => {contactedSite = true;}}),
+      error => error.code === 'SPOTIFY_SCREENSHOTS');
+    assert.equal(contactedSite, false);
+  }
+  assert.equal(scoutUrl('https://spotify.com.unrelated.example/').hostname, 'spotify.com.unrelated.example');
+  console.log('PASS  Spotify inputs open screenshot mode before contacting the site');
+  const blank = '<main style="opacity:0"><h1>Content present in the markup but invisible on screen</h1></main>';
+  const fallback = '<link rel="stylesheet" href="https://unavailable.example/site.css"><main><h1>Popular items</h1><a href="/">Link on fallback page</a></main>';
+  const simple = '<main><h1>A deliberately simple website</h1><a href="/">Home</a></main>';
+  const capturePair = (desktop, phone) => scoutWebsite(base, {includeAbout:false, fetchResource:async (url, _signal, _limit, _charge, agent) => {
+    if (url.pathname === '/robots.txt') return fixtures['/robots.txt'];
+    assert.equal(url.origin, base);
+    return reply(agent.includes('Mobile') ? phone : desktop);
+  }});
+  await assert.rejects(capturePair(blank, fallback), /No usable homepage capture.*Desktop.*blank.*Mobile.*styles did not load/);
+  const mobileOnly = await capturePair(blank, simple);
+  assert.deepEqual(mobileOnly.pages.map(p => p.device), ['Mobile']);
+  assert.equal(mobileOnly.unavailableViews[0].reason, 'the viewport was blank');
+  assert.deepEqual(mobileOnly.findings, []);
+  const desktopOnly = await capturePair(simple, fallback);
+  assert.deepEqual(desktopOnly.pages.map(p => p.device), ['Desktop']);
+  assert.equal(desktopOnly.unavailableViews[0].device, 'Mobile');
+  assert.equal(desktopOnly.unavailableViews[0].reason, 'the page styles did not load');
+  console.log('PASS  blank and failed-style views are withheld, and simple valid views remain available');
   const requestedDevices = [];
   const dynamic = await scoutWebsite(base, {fetchResource: async (url, signal, limit, charge, agent) => {
     if (url.pathname === '/robots.txt') return fixtures['/robots.txt'];

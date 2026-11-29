@@ -23,7 +23,7 @@ async function launchHostedBrowser(options) {
 export function hostedScanPayload(scan) {
   const pages = scan.pages.map(({comparisonRegions, ...page}) => page);
   const warnings = [...scan.warnings];
-  const result = {publicReference:true, pages, warnings, date:scan.date, analysis:scan.analysis};
+  const result = {publicReference:true, pages, warnings, unavailableViews:scan.unavailableViews, date:scan.date, analysis:scan.analysis};
   let body = gzipSync(JSON.stringify(result));
   if (body.length > 4_300_000) {
     for (const page of pages) page.screenshot = null;
@@ -36,7 +36,7 @@ export function hostedScanPayload(scan) {
 
 export default async function handler(req, res) {
   res.setHeader('Cache-Control','private, no-store');
-  function fail(status, message) { return res.status(status).json({error:{message}}); }
+  function fail(status, message, code) { return res.status(status).json({error:{message, code}}); }
   if (req.method === 'GET' && req.query?.capabilities === '1') {
     return res.status(200).json({review:Boolean(process.env.HOPSCOTCH_API_KEY)});
   }
@@ -72,7 +72,8 @@ export default async function handler(req, res) {
     return res.status(200).end(payload);
   } catch (error) {
     const message = error.message?.split('\n')[0] || '';
-    const readable = /^(?:Enter |Use screenshots|Apple’s|The (?:site|website|About|captured|mobile)|This (?:address|page|sheet)|No visible|Website download|A (?:font|site resource))/.test(message);
+    if (error.code === 'SPOTIFY_SCREENSHOTS') return fail(422, message, error.code);
+    const readable = /^(?:Enter |Use screenshots|Apple’s|The (?:site|website|About|captured|mobile)|This (?:address|page|sheet)|No usable homepage capture|No visible|Website download|A (?:font|site resource))/.test(message);
     if (!readable) console.error('Hosted scanner stage:', error.name, /launch|\.so|executable|chromium|spawn/i.test(message) ? 'browser startup' : 'page capture');
     return fail(422, readable ? message : 'The hosted browser could not capture this page. Try another URL or add a screenshot.');
   } finally { running = false; }

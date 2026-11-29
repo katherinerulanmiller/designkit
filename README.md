@@ -44,3 +44,5 @@ npm run build:pages
 The static site is written to `dist/`. It runs under a repository subpath without a backend. When opening a saved sheet, the public gallery makes no model calls. Screenshots supplied by visitors stay in their browser.
 
 Katie, Darren and Grace · Stanford CS193T Thinking with AI. Original website imagery and marks belong to their respective owners.
+
+Spotify player and short links open the local screenshot color sampler. The result also links to Spotify’s official design guidelines. For other sites, DesignKit checks each captured viewport before measuring it. A blank viewport or a failed stylesheet with no remaining page styling is excluded from the sheet and AI notes. A successfully captured second view can still be used.
