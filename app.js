@@ -755,6 +755,7 @@ async function openWebsiteScan(endpoint, data, research = false) {
     $('analyze-website').hidden = !activeWebsiteScan;
     $('analyze-website').disabled = false;
     $('reference-use').hidden = Boolean(publishedGallery || body.example || body.publicReference);
+    $('show-design-notes').hidden = !(publishedGallery && body.analysis);
     $('reference-analysis').hidden = true;
     $('reference-claims').replaceChildren();
     const available = renderWebsiteReference(body.pages, body);
@@ -798,6 +799,7 @@ $('sheet-question-form').addEventListener('submit', event => {
   const question = $('sheet-question-input').value.trim();
   if (question) runWebsiteAnalysis(question);
 });
+$('show-design-notes').addEventListener('click', () => $('reference-analysis-status').focus());
 $('analyze-website').addEventListener('click', () => runWebsiteAnalysis());
 
 function claimCards(claims) {
@@ -824,6 +826,7 @@ async function runWebsiteAnalysis(question = '') {
   claims.replaceChildren();
   renderPipeline([], timeline);
   status.textContent = 'Reading the measured evidence…';
+  status.focus();
   try {
     const start = await fetch('/api/scout/analysis', {
       method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(question ? { scanId, question } : { scanId }),
