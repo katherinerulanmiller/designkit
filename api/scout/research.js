@@ -58,8 +58,8 @@ export default async function handler(req, res) {
         const {analyzeWebsite, referenceEvidence} = await import('../../lib/website-analysis.js');
         const model = {model:'anthropic/claude-sonnet-5-5', structuredMode:'json_schema'};
         const reviewer = {model:'anthropic/claude-haiku-5-5', structuredMode:'json_schema'};
-        const {claims, notes, timeline, proposed} = await analyzeWebsite(referenceEvidence(scan.pages), model, reviewer, () => {});
-        scan.analysis = {claims, notes, proposed, approved:claims.length,
+        const {claims, decisions, notes, timeline, proposed} = await analyzeWebsite(referenceEvidence(scan.pages), model, reviewer, () => {});
+        scan.analysis = {claims, decisions, notes, proposed, approved:claims.length,
           agents:timeline.map(({agent, status, ms}) => ({agent, status, ms}))};
         scan.date = new Date().toISOString().slice(0,10);
       } catch {

@@ -39,6 +39,7 @@ test('identity choices bind both notes to matching captured values and original 
   assert.deepEqual(schema.properties.color.enum, ['none', 'color-1']);
   assert.deepEqual(schema.properties.font.enum, ['none', 'font-1']);
   assert.deepEqual(result.claims.map(c => c.evidenceIds), [['Desktop-header', 'Mobile-header'], ['Desktop-heading', 'Mobile-heading']]);
+  assert.deepEqual(result.decisions.map(d => d.verdict), ['approved', 'approved']);
   assert.match(result.claims[1].explanation, /rendered in Roboto at 32px/);
   assert.equal(requests[1].response_format.json_schema.name, 'website_evidence_review');
 });
@@ -48,6 +49,7 @@ test('a wrong color choice cannot discard a valid font or bypass the reviewer', 
   const reviewed = JSON.parse(requests[1].messages[1].content);
   assert.deepEqual(reviewed.claims.map(c => c.id), ['identity-font']);
   assert.equal(result.proposed, 1);
+  assert.deepEqual(result.decisions, [{...reviewed.claims[0], verdict:'rejected'}]);
   assert.deepEqual(result.claims, []);
   assert.match(result.notes.join(' '), /color choice/);
 });
@@ -65,4 +67,10 @@ test('unknown selections fail with a reason and never reach the reviewer', async
   assert.equal(requests.length, 1);
   assert.equal(result.timeline[0].status, 'failed');
   assert.match(result.notes.join(' '), /required fields or available evidence/);
+});
+
+test('an invalid reviewer reply leaves proposals unreviewed', async t => {
+  const {result} = await analyze(t, evidence, {color:'color-1', font:'none'}, ['unknown-proposal']);
+  assert.deepEqual(result.claims, []);
+  assert.deepEqual(result.decisions.map(d => d.verdict), ['unreviewed']);
 });

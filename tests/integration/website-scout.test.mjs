@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { comparisonFrames } from '../../lib/visual-comparison.js';
 import { validVisualReview } from '../../lib/kit-schema.js';
-import { scoutWebsite, scoutUrl, publicAddress } from '../../lib/website-scout.js';
+import { scoutWebsite, scoutUrl, publicAddress, readableFontNames } from '../../lib/website-scout.js';
 
 const base = 'https://clubs.example';
 const seen = [];
@@ -22,6 +22,22 @@ const fetchResource = async (url) => {
 };
 
 try {
+  assert.deepEqual(readableFontNames([
+    {familyName: '.\x7f', postScriptName:'', glyphCount: 4},
+    {familyName: '.\x7f', postScriptName:'Example-Regular', glyphCount: 3},
+    {familyName: 'Unused', glyphCount: 0},
+  ]), ['Example-Regular']);
+  const pageWithModernColors = await scoutWebsite(base, {includeAbout:false, fetchResource: async url =>
+    url.pathname === '/robots.txt' ? fixtures['/robots.txt'] : reply(
+      '<style>h1{color:oklch(from #3355aa l c h);font-size:32px} h2{font-size:12px} button{background:color(srgb 0 1 0)} main{background:color(srgb 1 0 1 / .5)}</style>' +
+      '<aside><h2>Cookie preferences</h2><button>Dismiss</button></aside><main><h1>Brand heading</h1><p>Hi.</p><button>Get started</button></main>')});
+  for (const {reference} of pageWithModernColors.pages) {
+    assert(reference.colors.some(c => c.hex === '#3355AA' && c.uses.includes('Heading text')));
+    assert(reference.colors.some(c => c.hex === '#00FF00' && c.uses.includes('Button background')));
+    assert(!reference.colors.some(c => c.hex === '#FF00FF'));
+    assert(reference.fonts.find(f => f.role === 'Heading').evidence.value.includes('32px'));
+  }
+  console.log('PASS  modern CSS colors, main heading and readable font metadata yield grounded evidence');
   for (const url of ['http://localhost', 'http://127.0.0.1', 'http://[::1]', 'http://0x7f000001', 'file:///tmp/fixture', 'https://user:pass@clubs.example', 'https://clubs.example:444']) {
     assert.throws(() => scoutUrl(url), /public website URL/);
   }
@@ -133,12 +149,16 @@ try {
   const hosted = await scoutWebsite(base, {includeAbout:false, fetchResource:async url => {
     assetsSeen.push(url.href);
     if (url.pathname === '/robots.txt') return fixtures['/robots.txt'];
-    if (url.href === base + '/') return reply('<link rel="stylesheet" href="https://static.clubs.example/brand.css"><link rel="stylesheet" href="https://static.clubs.example/private/test.css"><header style="background:#235"><a class="logo" href="/">Club</a></header><div id="app"></div><script src="https://static.clubs.example/app.js"></script>');
+    if (url.href === base + '/') return reply('<link rel="stylesheet" href="https://cdn.jsdelivr.net/theme.css"><script src="https://cdn.jsdelivr.net/widget.js"></script><link rel="stylesheet" href="https://static.clubs.example/brand.css"><link rel="stylesheet" href="https://static.clubs.example/private/test.css"><header style="background:#235"><a class="logo" href="/">Club</a></header><div id="app"></div><script src="https://static.clubs.example/app.js"></script>');
+    if (url.href === 'https://cdn.jsdelivr.net/theme.css') return reply('button {background: #ea5712}', 'text/css');
     if (url.href === 'https://static.clubs.example/brand.css') return reply('h1 { color: #137647 } .logo { display:block; width:60px; height:18px; background-image:url(/mark.svg) }', 'text/css');
     if (url.href === 'https://static.clubs.example/mark.svg') return fixtures['/mark.svg'];
     if (url.href === 'https://static.clubs.example/app.js') return reply('setTimeout(() => { document.querySelector("#app").innerHTML = "<h1>Site identity</h1><button>Register for meetings</button>"; }, 800);', 'application/javascript');
     return reply('', 'text/plain',404);
   }});
+  assert(assetsSeen.includes('https://cdn.jsdelivr.net/robots.txt'));
+  assert(!assetsSeen.includes('https://cdn.jsdelivr.net/widget.js'));
+  assert(hosted.pages.every(p => p.reference.colors.some(c => c.hex === '#EA5712' && c.uses.includes('Button background'))));
   assert(!assetsSeen.includes('https://static.clubs.example/private/test.css'));
   assert(assetsSeen.includes('https://static.clubs.example/robots.txt'));
   assert(hosted.pages.every(p => p.reference.colors.some(c => c.hex === '#137647') &&
