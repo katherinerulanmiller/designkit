@@ -130,6 +130,7 @@ test('new library examples open both captures, reviewer verdicts and the Figma e
     await previews.evaluateAll(images => Promise.all(images.map(img => img.decode())));
     if (slug === 'stanford') {
       const pair = page.locator('.website-sheet:visible .capture-pair');
+      assert.doesNotMatch(await pair.innerText(), /false/);
       assert.equal(await pair.getByText('Still from the homepage video.').count(), 2);
       assert.equal(await pair.getByText('The original video preview could not load.').count(), 0);
       // Inspect the middle of the photographic area, above the heading and below the navigation.

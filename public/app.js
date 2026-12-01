@@ -89,7 +89,7 @@ const el = (tag, props = {}, ...kids) => {
     else if (k.startsWith('on')) n.addEventListener(k.slice(2), v);
     else n.setAttribute(k, v);
   }
-  kids.flat().forEach((c) => c != null && n.append(c.nodeType ? c : document.createTextNode(String(c))));
+  kids.flat().forEach((c) => c != null && c !== false && n.append(c.nodeType ? c : document.createTextNode(String(c))));
   return n;
 };
 
