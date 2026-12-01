@@ -237,6 +237,12 @@ try {
   assert(!photoSite.warnings.some(w => w.includes('visible images did not load')));
   console.log('PASS  visible publisher photos decode at both widths on a resource-heavy homepage');
 
+  const posterScan = await scoutWebsite(base, {includeAbout:false, fetchResource:async url =>
+    url.pathname === '/robots.txt' ? fixtures['/robots.txt'] : reply(
+      '<h1>Video story</h1><video width="300" height="180" poster="https://other.example/hero.jpg"></video>')});
+  assert.equal(posterScan.warnings.filter(w => w.includes('the video poster did not load')).length, 2);
+  console.log('PASS  a missing visible video poster is reported for each affected viewport');
+
   const assetsSeen = [];
   const hosted = await scoutWebsite(base, {includeAbout:false, fetchResource:async url => {
     assetsSeen.push(url.href);

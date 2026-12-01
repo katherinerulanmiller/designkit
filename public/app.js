@@ -698,11 +698,13 @@ function sheetCaptures(siblings, selected, choose, warnings) {
     const dimensions = p.viewport ? p.viewport.width + ' × ' + p.viewport.height : '';
     const viewWarnings = warnings.filter(w => w.startsWith(p.label + ' · ' + device + ':'));
     const missingImages = viewWarnings.some(w => w.includes('some visible images did not load'));
+    const missingPoster = viewWarnings.some(w => w.includes('the video poster did not load'));
     const missingAnimation = viewWarnings.some(w => w.includes('animated artwork'));
     return el('figure', {class:'site-capture', 'data-device':device},
       el('div', {class:'capture-caption'}, el('h3', {}, device), el('small', {}, dimensions),
         imageDownload(p.screenshot || p.preview, assetName(p) + '-screenshot', p.screenshot ? 'Download screenshot' : 'Download viewport')),
       missingImages && el('p', {class:'hint'}, 'Some images from the original page did not load.'),
+      missingPoster && el('p', {class:'hint'}, 'The original video preview could not load.'),
       missingAnimation && el('p', {class:'hint'}, 'Animated artwork may be missing from this screenshot.'),
       el('button', {type:'button', class:'capture-choice', 'aria-label':device + ' capture',
         'aria-pressed':String(p === selected), onclick:() => choose(p)},

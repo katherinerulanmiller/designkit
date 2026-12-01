@@ -104,15 +104,20 @@ test('shareable examples load saved captures and review decisions without a scan
 
 
 test('new library examples open both captures, reviewer verdicts and the Figma export', async t => {
-  const {page, host, unexpected} = await openGallery(t);
+  const {page, host, root, unexpected} = await openGallery(t);
   const examples = [
-    ['Stanford University', 'stanford', 3, 1],
-    ['AMD', 'amd', 4, 0],
-    ['NVIDIA', 'nvidia', 4, 0],
-    ['Smitten Kitchen', 'smitten-kitchen', 3, 1],
-    ['Major League Baseball', 'mlb', 4, 0],
+    ['Stanford University', 'stanford'],
+    ['AMD', 'amd'],
+    ['NVIDIA', 'nvidia'],
+    ['Smitten Kitchen', 'smitten-kitchen'],
+    ['Major League Baseball', 'mlb'],
   ];
-  for (const [name, slug, approved, rejected] of examples) {
+  for (const [name, slug] of examples) {
+    const saved = JSON.parse(await readFile(new URL('gallery/' + slug + '.json', root)));
+    const approved = saved.analysis.decisions.filter(item => item.verdict === 'approved').length;
+    const rejected = saved.analysis.decisions.filter(item => item.verdict === 'rejected').length;
+    assert(approved > 0);
+    if (slug !== 'stanford') assert(!saved.warnings.some(w => w.includes('some visible images did not load')));
     await page.goto(host);
     await page.locator('#gallery-toggle').click();
     await page.getByRole('link', {name, exact:true}).click();
@@ -120,6 +125,9 @@ test('new library examples open both captures, reviewer verdicts and the Figma e
     assert.equal(new URL(page.url()).searchParams.get('sheet'), slug);
     assert.equal(await page.locator('#reference-analysis-status').innerText(),
       `Saved review · ${approved} approved · ${rejected} rejected`);
+    if (slug === 'stanford') {
+      assert.equal(await page.locator('.website-sheet:visible .capture-pair').getByText('The original video preview could not load.').count(), 2);
+    }
     const previews = page.locator('.website-sheet:visible .capture-pair img');
     assert.equal(await previews.count(), 2);
     await previews.evaluateAll(images => Promise.all(images.map(img => img.decode())));
