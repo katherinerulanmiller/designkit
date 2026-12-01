@@ -125,12 +125,33 @@ test('new library examples open both captures, reviewer verdicts and the Figma e
     assert.equal(new URL(page.url()).searchParams.get('sheet'), slug);
     assert.equal(await page.locator('#reference-analysis-status').innerText(),
       `Saved review · ${approved} approved · ${rejected} rejected`);
-    if (slug === 'stanford') {
-      assert.equal(await page.locator('.website-sheet:visible .capture-pair').getByText('The original video preview could not load.').count(), 2);
-    }
     const previews = page.locator('.website-sheet:visible .capture-pair img');
     assert.equal(await previews.count(), 2);
     await previews.evaluateAll(images => Promise.all(images.map(img => img.decode())));
+    if (slug === 'stanford') {
+      const pair = page.locator('.website-sheet:visible .capture-pair');
+      assert.equal(await pair.getByText('Still from the homepage video.').count(), 2);
+      assert.equal(await pair.getByText('The original video preview could not load.').count(), 0);
+      // Inspect the middle of the photographic area, above the heading and below the navigation.
+      // A decoded JPEG containing the previous blank video background must fail this check.
+      for (const preview of await previews.all()) {
+        const shades = await preview.evaluate(img => {
+          const canvas = document.createElement('canvas');
+          canvas.width = 24;
+          canvas.height = 24;
+          const ctx = canvas.getContext('2d');
+          ctx.drawImage(img, img.naturalWidth * .2, img.naturalHeight * .3,
+            img.naturalWidth * .6, img.naturalHeight * .16, 0, 0, 24, 24);
+          const data = ctx.getImageData(0, 0, 24, 24).data;
+          const colors = new Set();
+          for (let i = 0; i < data.length; i += 4) {
+            colors.add([data[i] >> 4, data[i+1] >> 4, data[i+2] >> 4].join(','));
+          }
+          return colors.size;
+        });
+        assert(shades > 12, 'The Stanford hero should contain the recorded artwork.');
+      }
+    }
     const downloading = page.waitForEvent('download');
     await page.getByRole('button', {name:'Download Figma kit'}).click();
     const file = await downloading;

@@ -704,6 +704,7 @@ function sheetCaptures(siblings, selected, choose, warnings) {
       el('div', {class:'capture-caption'}, el('h3', {}, device), el('small', {}, dimensions),
         imageDownload(p.screenshot || p.preview, assetName(p) + '-screenshot', p.screenshot ? 'Download screenshot' : 'Download viewport')),
       missingImages && el('p', {class:'hint'}, 'Some images from the original page did not load.'),
+      p.captureSource?.kind === 'homepage-video-still' && el('p', {class:'hint'}, 'Still from the homepage video.'),
       missingPoster && el('p', {class:'hint'}, 'The original video preview could not load.'),
       missingAnimation && el('p', {class:'hint'}, 'Animated artwork may be missing from this screenshot.'),
       el('button', {type:'button', class:'capture-choice', 'aria-label':device + ' capture',
