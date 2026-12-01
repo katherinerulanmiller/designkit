@@ -6,7 +6,7 @@ Paste a website link into DesignKit to see what gives the page its look. It open
 
 Click a swatch or type sample to see where it came from. You can download the screenshots, available marks, type samples, CSS, or a kit for Figma.
 
-The [saved examples](https://designkit-sable.vercel.app/?sheet=bootstrap) open the Bootstrap, GOV.UK Design System and CSS Zen Garden scans directly. Each sheet includes its recorded reviewer decisions and downloadable assets. The GOV.UK sheet also links to its earlier font rejection. The gallery includes Google, Python and The A11Y Project. Their recorded AI observations have already been checked against the cited measurements. Visitors can explore the evidence, download the kits, or sample the colors of their own desktop and mobile screenshots locally. Responsive screenshot review is an optional example under the gallery.
+The [saved examples](https://designkit-sable.vercel.app/?sheet=bootstrap) open the Bootstrap, GOV.UK Design System and CSS Zen Garden scans directly. Each sheet includes its recorded reviewer decisions and downloadable assets. The GOV.UK sheet also links to its earlier font rejection. The gallery also includes Google, Python, The A11Y Project, Stanford University, AMD, NVIDIA, Smitten Kitchen and Major League Baseball. Their recorded AI observations have already been checked against the cited measurements. Visitors can explore the evidence, download the kits, or sample the colors of their own desktop and mobile screenshots locally. Responsive screenshot review is an optional example under the gallery.
 
 ## Save a personal board
 

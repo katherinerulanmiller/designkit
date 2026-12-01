@@ -67,7 +67,8 @@ test('shareable examples load saved captures and review decisions without a scan
   const toggle = page.locator('#gallery-toggle');
   await toggle.click();
   assert.equal(await toggle.getAttribute('aria-expanded'), 'true');
-  assert.equal(await tiles.count(), 6);
+  const catalog = JSON.parse(await readFile(new URL('gallery/catalog.json', root)));
+  assert.equal(await tiles.count(), catalog.length);
   for (const img of await tiles.locator('img').all()) {
     await img.scrollIntoViewIfNeeded();
     await img.evaluate(element => element.decode());
@@ -101,6 +102,37 @@ test('shareable examples load saved captures and review decisions without a scan
   assert.deepEqual(unexpected, []);
 });
 
+
+test('new library examples open both captures, reviewer verdicts and the Figma export', async t => {
+  const {page, host, unexpected} = await openGallery(t);
+  const examples = [
+    ['Stanford University', 'stanford', 3, 1],
+    ['AMD', 'amd', 4, 0],
+    ['NVIDIA', 'nvidia', 4, 0],
+    ['Smitten Kitchen', 'smitten-kitchen', 3, 1],
+    ['Major League Baseball', 'mlb', 4, 0],
+  ];
+  for (const [name, slug, approved, rejected] of examples) {
+    await page.goto(host);
+    await page.locator('#gallery-toggle').click();
+    await page.getByRole('link', {name, exact:true}).click();
+    await page.locator('.website-sheet:visible').waitFor();
+    assert.equal(new URL(page.url()).searchParams.get('sheet'), slug);
+    assert.equal(await page.locator('#reference-analysis-status').innerText(),
+      `Saved review · ${approved} approved · ${rejected} rejected`);
+    const previews = page.locator('.website-sheet:visible .capture-pair img');
+    assert.equal(await previews.count(), 2);
+    await previews.evaluateAll(images => Promise.all(images.map(img => img.decode())));
+    const downloading = page.waitForEvent('download');
+    await page.getByRole('button', {name:'Download Figma kit'}).click();
+    const file = await downloading;
+    assert.equal(await file.failure(), null);
+    const kit = JSON.parse(await readFile(await file.path(), 'utf8'));
+    assert.equal(kit.format, 'designkit/1');
+    assert.deepEqual(kit.pages.map(p => p.device), ['Desktop', 'Mobile']);
+  }
+  assert.deepEqual(unexpected, []);
+});
 
 test('a personal board preserves selected assets from different sites and searches them without model calls', async t => {
   const {page, host, root, unexpected} = await openGallery(t);

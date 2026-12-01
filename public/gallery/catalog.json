@@ -62,5 +62,55 @@
       "#FB37FF",
       "#F1CBE6"
     ]
+  },
+  {
+    "slug": "stanford",
+    "name": "Stanford University",
+    "url": "https://www.stanford.edu/",
+    "palette": [
+      "#8C1515",
+      "#111111",
+      "#FFFFFF"
+    ]
+  },
+  {
+    "slug": "amd",
+    "name": "AMD",
+    "url": "https://www.amd.com/en.html",
+    "palette": [
+      "#ADB5BD",
+      "#0051C6",
+      "#212529"
+    ]
+  },
+  {
+    "slug": "nvidia",
+    "name": "NVIDIA",
+    "url": "https://www.nvidia.com/en-us/",
+    "palette": [
+      "#76B900",
+      "#1A1A1A",
+      "#FFFFFF"
+    ]
+  },
+  {
+    "slug": "smitten-kitchen",
+    "name": "Smitten Kitchen",
+    "url": "https://smittenkitchen.com/",
+    "palette": [
+      "#BB4467",
+      "#6F7997",
+      "#50565A"
+    ]
+  },
+  {
+    "slug": "mlb",
+    "name": "Major League Baseball",
+    "url": "https://www.mlb.com/",
+    "palette": [
+      "#0048C7",
+      "#333333",
+      "#ECECEC"
+    ]
   }
 ]
