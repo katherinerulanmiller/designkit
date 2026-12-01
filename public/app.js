@@ -696,11 +696,14 @@ function sheetCaptures(siblings, selected, choose, warnings) {
   const captures = siblings.filter(p => p.preview || p.screenshot).map(p => {
     const device = p.device || 'Desktop';
     const dimensions = p.viewport ? p.viewport.width + ' × ' + p.viewport.height : '';
-    const warning = warnings.find(w => w.startsWith(p.label + ' · ' + device + ':') && w.includes('animated artwork'));
+    const viewWarnings = warnings.filter(w => w.startsWith(p.label + ' · ' + device + ':'));
+    const missingImages = viewWarnings.some(w => w.includes('some visible images did not load'));
+    const missingAnimation = viewWarnings.some(w => w.includes('animated artwork'));
     return el('figure', {class:'site-capture', 'data-device':device},
       el('div', {class:'capture-caption'}, el('h3', {}, device), el('small', {}, dimensions),
         imageDownload(p.screenshot || p.preview, assetName(p) + '-screenshot', p.screenshot ? 'Download screenshot' : 'Download viewport')),
-      warning && el('p', {class:'hint'}, 'Animated artwork may be missing from this screenshot.'),
+      missingImages && el('p', {class:'hint'}, 'Some images from the original page did not load.'),
+      missingAnimation && el('p', {class:'hint'}, 'Animated artwork may be missing from this screenshot.'),
       el('button', {type:'button', class:'capture-choice', 'aria-label':device + ' capture',
         'aria-pressed':String(p === selected), onclick:() => choose(p)},
         el('img', {src:p.preview || p.screenshot, alt:device + ' capture of ' + new URL(p.source).hostname})));

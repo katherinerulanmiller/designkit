@@ -216,6 +216,27 @@ try {
   }}), /disallows/);
   assert.deepEqual(delegatedRequests,[base+'/robots.txt','https://en.clubs.example/robots.txt']);
   console.log('PASS  delegated language-subdomain robots rules apply to the original website');
+  const mediaRequests = [];
+  const photoSite = await scoutWebsite('https://www.mlb.com/', {includeAbout:false, fetchResource:async (url, signal, limit, charge, userAgent) => {
+    mediaRequests.push(url.href);
+    if (url.pathname === '/robots.txt') return fixtures['/robots.txt'];
+    if (url.pathname === '/') {
+      const phone = userAgent.includes('Mobile');
+      const image = 'https://img.mlbstatic.com/' + (phone ? 'phone.svg' : 'desktop.svg');
+      const extras = Array.from({length:42}, (_,i) => '<script defer src="/script-' + i + '.js"></script>').join('');
+      return reply('<h1>Baseball news</h1>' + extras + '<img width="120" height="90" src="' + image + '"><script src="https://img.mlbstatic.com/widget.js"></script>');
+    }
+    if (url.pathname.endsWith('.svg')) return fixtures['/mark.svg'];
+    return reply('', 'application/javascript');
+  }});
+  assert.equal(photoSite.pages.length, 2);
+  assert(mediaRequests.includes('https://img.mlbstatic.com/robots.txt'));
+  assert(mediaRequests.includes('https://img.mlbstatic.com/desktop.svg'));
+  assert(mediaRequests.includes('https://img.mlbstatic.com/phone.svg'));
+  assert(!mediaRequests.includes('https://img.mlbstatic.com/widget.js'));
+  assert(!photoSite.warnings.some(w => w.includes('visible images did not load')));
+  console.log('PASS  visible publisher photos decode at both widths on a resource-heavy homepage');
+
   const assetsSeen = [];
   const hosted = await scoutWebsite(base, {includeAbout:false, fetchResource:async url => {
     assetsSeen.push(url.href);
