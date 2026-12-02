@@ -856,7 +856,7 @@ function renderWebsiteReference(pages, { example, warnings = [], unavailableView
   if (location.hash === '#heading') {
     sheets[0]?.querySelector('.type-evidence[data-role="Heading"]')?.click();
   }
-  if (location.hash === '#pick' && !$('pick-detail').hidden) {
+  if (['#pick','#cutout'].includes(location.hash) && !$('pick-detail').hidden) {
     $('pick-detail').click();
     history.replaceState(null,'',location.pathname+location.search);
   }

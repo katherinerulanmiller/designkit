@@ -10,7 +10,7 @@ The [saved examples](https://designkit-sable.vercel.app/?sheet=bootstrap) open t
 
 ## Save a personal board
 
-Open a sheet and choose **Pick a detail**. Click a measured part of the screenshot or choose it from the list, then save its crop. Colors, fonts and marks also have individual Save buttons. **My board** keeps your selections in this browser and searches their source, names and measured styles.
+Open a sheet and choose **Pick a detail**. Choose **Select block** to save a measured element, or **Draw cutout** to trace any shape with a mouse, finger, or pen. Lift to preview and save. You can also tap points and choose **Finish outline**. With the drawing area focused, arrow keys move the cursor, Space adds a point, and Enter finishes. **Full page** appears when a longer capture is available. Colors, fonts and marks also have individual Save buttons. **My board** keeps your selections in this browser with the source and device. Add a short note about what caught your eye, search your notes, or download a cutout as a transparent PNG.
 
 To clip from an open website, download the Chrome clipper from **My board → Clip from a website**, unzip it and load the folder at `chrome://extensions` using **Load unpacked**. Click the extension on the source page, pick an element, and review the crop before saving. You can also download a clip file from the source tab and import it into a board. Captures and saves run locally without model calls.
 

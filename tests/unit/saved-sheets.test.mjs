@@ -346,3 +346,100 @@ test('capture geometry handles scaled and unavailable mobile viewports', async (
   assert.equal(intersection([0,-100,40,20],frames[0]),null);
   assert.deepEqual(intersection([10,2190,200,100],frames[0]), {x:10,y:2090,w:200,h:30});
 });
+
+test('a traced cutout keeps the source pixels, transparent edges and a searchable personal note', async t => {
+  const {page, host, unexpected} = await openGallery(t);
+  await page.goto(host+'/?sheet=bootstrap#cutout');
+  const dialog=page.getByRole('dialog',{name:'Pick a detail'});
+  assert.equal(await dialog.getByRole('button',{name:'Draw cutout'}).getAttribute('aria-pressed'),'true');
+  const svg=dialog.locator('.cutout-surface');
+  await dialog.locator('.pick-frame img').evaluate(i=>i.decode());
+  const box=await svg.boundingBox();
+  const coords=([x,y])=>[box.x+x/1100*box.width,box.y+y/750*box.height];
+  const points=[[255,165],[890,170],[660,276],[310,264]];
+  await page.mouse.move(...coords(points[0]));
+  await page.mouse.down();
+  for (const p of points.slice(1)) await page.mouse.move(...coords(p),{steps:4});
+  await page.mouse.up();
+  const preview=dialog.getByRole('img',{name:'Cutout preview'});
+  await preview.waitFor();
+  const result=await dialog.evaluate(async d=>{
+    const crop=d.querySelector('.pick-preview'), source=d.querySelector('.pick-frame img');
+    await crop.decode();
+    function pixel(img,x,y) {
+      const cv=document.createElement('canvas');cv.width=img.naturalWidth;cv.height=img.naturalHeight;
+      const ctx=cv.getContext('2d');ctx.drawImage(img,0,0);return [...ctx.getImageData(x,y,1,1).data];
+    }
+    return {outside:pixel(crop,crop.naturalWidth-2,crop.naturalHeight-2)[3],inside:pixel(crop,30,15),source:pixel(source,285,180)};
+  });
+  assert.equal(result.outside,0);
+  assert.equal(result.inside[3],255);
+  result.inside.forEach((c,i)=>assert(Math.abs(c-result.source[i])<=3));
+  await dialog.locator('.pin-action').click();
+  await page.getByRole('button',{name:'My board (1)',exact:true}).waitFor();
+  await page.keyboard.press('Escape');
+  await page.getByRole('button',{name:'My board (1)',exact:true}).click();
+  const pin=page.locator('.board-pin');
+  assert.match(await pin.innerText(),/Cutout · Desktop/);
+  assert.equal(new URL(await pin.locator('footer a').first().getAttribute('href')).hostname,'getbootstrap.com');
+  const downloading=page.waitForEvent('download');
+  await pin.getByRole('link',{name:'Download cutout PNG'}).click();
+  const png=await downloading;
+  assert.match(png.suggestedFilename(),/cutout\.png$/);
+  const bytes=await readFile(await png.path());
+  assert.deepEqual([...bytes.subarray(0,8)],[137,80,78,71,13,10,26,10]);
+  await pin.getByRole('button',{name:/Add a note/}).click();
+  await pin.getByRole('textbox').fill('The pale gradient lets the dark heading stand out.');
+  await pin.getByRole('button',{name:'Save note'}).click();
+  await pin.getByText('The pale gradient lets the dark heading stand out.',{exact:true}).waitFor();
+  await page.reload();
+  await page.getByRole('button',{name:'My board (1)',exact:true}).click();
+  await page.getByRole('searchbox',{name:'Search your board'}).fill('pale gradient');
+  assert.equal(await pin.count(),1);
+  await pin.getByRole('button',{name:/Edit note/}).click();
+  await pin.getByRole('textbox').fill('Changed my mind.');
+  await pin.getByRole('button',{name:'Save note'}).click();
+  await page.getByText(/No matching saves/).waitFor();
+  assert.deepEqual(unexpected,[]);
+});
+
+test('touch and keyboard can outline an unmeasured mobile capture and switch back to measured blocks', async t => {
+  const {page, host, root, unexpected} = await openGallery(t);
+  const record=JSON.parse(await readFile(new URL('gallery/google.json',root)));
+  const mobile=record.pages[1];
+  mobile.reference={...mobile.reference, controls:[], fonts:[], colors:[], layout:[]};
+  await page.route('**/gallery/google.json',r=>r.fulfill({json:record}));
+  await page.setViewportSize({width:390,height:844});
+  await page.goto(host+'/?sheet=google');
+  await page.locator('#sheet-devices').getByRole('button',{name:'Mobile'}).click();
+  await page.locator('#pick-detail').click();
+  const dialog=page.getByRole('dialog',{name:'Pick a detail'});
+  const svg=dialog.locator('.cutout-surface');
+  assert.equal(await dialog.getByRole('button',{name:'Select block'}).isDisabled(),true);
+  await svg.focus();
+  for(const key of ['Space','ArrowRight','ArrowRight','Space','ArrowDown','ArrowDown','Space','Enter']) await page.keyboard.press(key);
+  await dialog.getByRole('img',{name:'Cutout preview'}).waitFor();
+  await dialog.getByRole('button',{name:'Start over'}).click();
+  assert.equal(await dialog.locator('.pin-action').count(),0);
+  await dialog.getByRole('checkbox',{name:'Full page'}).check();
+  assert.equal(await dialog.locator('.pick-frame img').getAttribute('src'),mobile.screenshot);
+  const device=await page.context().newCDPSession(page);
+  await device.send('Emulation.setTouchEmulationEnabled',{enabled:true,maxTouchPoints:1});
+  const b=await svg.boundingBox();
+  for(const [fx,fy] of [[.2,.12],[.75,.17],[.3,.30]]) {
+    await device.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:b.x+b.width*fx,y:b.y+b.height*fy}]});
+    await device.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+  }
+  await dialog.getByRole('button',{name:'Finish outline'}).click();
+  await dialog.locator('.pin-action').click();
+  await page.getByRole('button',{name:'My board (1)',exact:true}).waitFor();
+  assert(await dialog.evaluate(d=>d.scrollWidth<=d.clientWidth));
+  await dialog.getByRole('button',{name:'Close'}).click();
+  await page.locator('#sheet-devices').getByRole('button',{name:'Desktop'}).click();
+  await page.locator('#pick-detail').click();
+  await dialog.getByRole('button',{name:'Draw cutout'}).click();
+  await dialog.getByRole('button',{name:'Select block'}).click();
+  await dialog.getByRole('combobox',{name:'Measured detail'}).selectOption({index:1});
+  await dialog.locator('.pin-action').waitFor();
+  assert.deepEqual(unexpected,[]);
+});
