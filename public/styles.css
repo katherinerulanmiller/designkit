@@ -540,8 +540,17 @@ form[aria-busy="true"] .step { opacity: .7; }
 #website-run > summary { cursor: pointer; }
 #website-run .pipeline { margin-top: 12px; }
 .reference-claim { padding: 12px 0; border-top: 1px solid var(--line); }
-.reference-claim h3, .reference-claim p { margin: 0 0 8px; }
-.reference-claim button { margin-inline-end: 12px; }
+.reference-claim h4, .reference-claim p { margin:0 0 6px; }
+.reference-claim h4 { font:600 1rem var(--font-ui); }
+#reference-claims { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,275px),1fr)); gap:12px 28px; }
+.agent-findings { min-width:0; overflow-wrap:anywhere; }
+.agent-findings h3 { font:600 .84rem var(--font-ui); color:var(--muted); margin:14px 0 8px; }
+#reference-timeline li small { margin-inline-start:.6em; color:var(--muted); }
+#website-usage:empty, #review-messages:empty { display:none; }
+#show-design-notes[aria-expanded="true"] { text-decoration:underline; text-underline-offset:4px; }
+.stack-names summary { cursor:pointer; }
+.note-sources { display:flex; flex-wrap:wrap; align-items:baseline; gap:4px 12px; }
+.note-sources small { color:var(--muted); }
 
 /* The extractor shares the project's Geist type, with its own white work surface. */
 .wordmark { border: 0; background: transparent; color: inherit; cursor: pointer; padding: 4px 0; }

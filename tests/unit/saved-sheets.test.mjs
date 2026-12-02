@@ -53,7 +53,9 @@ test('shareable examples load saved captures and review decisions without a scan
     const sheet = page.locator('.website-sheet:visible');
     await sheet.waitFor();
     assert.equal(await sheets.getByRole('link', {name, exact:true}).getAttribute('aria-current'), 'page');
-    assert.equal(await page.locator('#reference-analysis-status').innerText(), 'Saved review · 4 approved · 0 rejected');
+    assert.equal(await page.locator('#reference-analysis').isVisible(), false);
+    await page.getByRole('button',{name:'AI design notes',exact:true}).click();
+    assert.equal(await page.locator('#reference-analysis-status').innerText(), 'Saved review · 4 approved');
     assert.equal(await page.locator('.reference-claim').count(), 4);
     const views = sheet.locator('.capture-pair img');
     await views.evaluateAll(images => Promise.all(images.map(img => img.decode())));
@@ -148,7 +150,7 @@ test('the demo form explains optional notes and reviews the freshly submitted UR
     const option = page.getByRole('checkbox', {name:'Add AI design notes'});
     await option.waitFor();
     assert.equal(await option.isChecked(), false);
-    assert.match(await page.locator('#review-help').innerText(), /colors and fonts.*layout changes/);
+    assert.match(await page.locator('#review-help').innerText(), /analyst picks colors and type.*reads layout.*reviewer checks/i);
     if (review) await option.check();
     await page.locator('#research-url').fill('stanford.edu');
     await page.getByRole('button', {name:'Extract', exact:true}).click();
@@ -156,13 +158,20 @@ test('the demo form explains optional notes and reviews the freshly submitted UR
     assert.deepEqual(requests.at(-1), review ? {url:'https://stanford.edu',review:true} : {url:'https://stanford.edu'});
     assert.equal(await page.locator('#reference-analysis').isVisible(), review);
     if (review) {
-      await page.getByRole('button', {name:'AI design notes', exact:true}).click();
+      const toggle=page.getByRole('button',{name:'AI design notes',exact:true});
+      assert.equal(await toggle.getAttribute('aria-expanded'),'true');
+      await toggle.click();
+      assert.equal(await page.locator('#reference-analysis').isVisible(),false);
+      await toggle.click();
       const {graph} = await downloadFig(page);
       const names = [...graph.getAllNodes()].map(n => n.name);
       assert.ok(names.includes('Desktop screenshot') && names.includes('Mobile screenshot'));
       assert.ok(names.includes('Components'));
       assert.match(await page.locator('#reference-analysis-status').innerText(), /^Live review/);
-      assert.match(await page.locator('#review-explainer').innerText(), /reviewer checks each note/);
+      const audit=page.locator('#website-run');
+      await audit.locator('summary').click();
+      assert.match(await audit.innerText(),/Color & type analyst · Sent 2 notes for review/);
+      assert.match(await audit.innerText(),/Evidence reviewer · Checked 4 notes/);
       await page.locator('.reference-claim button').first().click();
       await page.locator('.reference-selected-evidence:visible').waitFor();
     }
@@ -190,7 +199,7 @@ test('new library examples open both captures, reviewer verdicts and the Figma e
     await page.locator('.website-sheet:visible').waitFor();
     assert.equal(new URL(page.url()).searchParams.get('sheet'), slug);
     assert.equal(await page.locator('#reference-analysis-status').innerText(),
-      `Saved review · ${approved} approved · ${rejected} rejected`);
+      `Saved review · ${approved} approved` + (rejected ? ` · ${rejected} rejected` : ''));
     const previews = page.locator('.website-sheet:visible .capture-pair img');
     assert.equal(await previews.count(), 2);
     await previews.evaluateAll(images => Promise.all(images.map(img => img.decode())));

@@ -11,14 +11,14 @@ const evidence = ['Desktop', 'Mobile'].flatMap(device => [
   measurement(device, 'font', device+'-heading', 'Heading', 'Roboto rendered · 32px · weight 400'),
 ]);
 
-async function analyze(t, evidence, selection, approved = ['identity-color', 'identity-font']) {
+async function analyze(t, evidence, selection, approved = ['identity-color', 'identity-font'], layout = {claims:[]}) {
   const requests = [];
   // The SDK makes no network calls in this test.
   t.mock.method(globalThis, 'fetch', async (_url, init) => {
     const body = JSON.parse(init.body);
     requests.push(body);
     const name = body.response_format.json_schema.name;
-    const reply = name === 'website_identity_selection' ? selection : {accepted: approved};
+    const reply = name === 'website_identity_selection' ? selection : name === 'website_observations' ? layout : {accepted: approved};
     return Response.json({id: 'fixture', model: 'fixture', choices: [{finish_reason: 'stop',
       message: {role: 'assistant', content: JSON.stringify(reply)}}]});
   });
@@ -73,4 +73,54 @@ test('an invalid reviewer reply leaves proposals unreviewed', async t => {
   const {result} = await analyze(t, evidence, {color:'color-1', font:'none'}, ['unknown-proposal']);
   assert.deepEqual(result.claims, []);
   assert.deepEqual(result.decisions.map(d => d.verdict), ['unreviewed']);
+});
+
+test('each proposed note has its own cited measurements at review',async t=>{
+  const {requests}=await analyze(t,evidence,{color:'color-1',font:'font-1'});
+  const review=JSON.parse(requests.at(-1).messages[1].content);
+  for(const claim of review.claims) assert.deepEqual(review.evidenceByClaim[claim.id].map(r=>r.id),claim.evidenceIds);
+  assert.deepEqual(review.evidenceByClaim['identity-font'].map(r=>r.kind),['font','font']);
+});
+
+const desktopNav=measurement('Desktop','layout','d-nav','nav · global','flex · row · 900 × 60 px');
+const mobileNav=measurement('Mobile','layout','m-nav','nav · global','flex · column · 350 × 90 px');
+const mobileFooter=measurement('Mobile','layout','m-footer','footer','block · 350 × 90 px');
+const layoutNote={title:'Navigation',explanation:'Navigation is a row on desktop and a column on mobile.'};
+for(const [label,rows,cites,accepted] of [
+  ['same section',[desktopNav,mobileNav],['d-nav','m-nav'],true],
+  ['different sections',[desktopNav,mobileFooter],['d-nav','m-footer'],false],
+  ['missing mobile citation',[desktopNav,mobileNav],['d-nav'],false],
+  ['ambiguous match',[desktopNav,mobileNav,{...mobileNav,id:'m-nav-2'}],['d-nav','m-nav'],false],
+]){
+  test('layout notes check their viewport evidence: '+label,async t=>{
+    const {result,requests}=await analyze(t,rows,{},['layout-1'],{claims:[{...layoutNote,evidenceIds:cites}]});
+    assert.equal(result.claims.length,accepted ? 1 : 0);
+    assert.equal(requests.length,accepted ? 2 : 1);
+    if(!accepted) assert.match(result.notes.join(' '),/withheld/);
+  });
+}
+
+test('the identity analyst can choose a repeated accent and type hierarchy with both sources',async t=>{
+  const rows=[
+    measurement('Desktop','color','logo','Logo fill','#7740ff'),
+    measurement('Desktop','color','link','Link text','#7740FF'),
+    measurement('Desktop','font','head','Heading','Geist rendered · 48px · weight 600'),
+    measurement('Desktop','font','body','Body copy','Geist rendered · 20px · weight 400')
+  ];
+  const {result}=await analyze(t,rows,{color:'color-3',font:'font-3'});
+  assert.deepEqual(result.claims.map(c=>c.evidenceIds),[['logo','link'],['head','body']]);
+  assert.match(result.claims[0].explanation,/both use #7740FF/);
+  assert.match(result.claims[1].explanation,/48 px.*20 px/);
+});
+test('the analyst never pairs elements from different page captures',async t=>{
+  const rows=[
+    measurement('Mobile','color','logo','Logo fill','#7740FF'),
+    measurement('Desktop','color','link','Link text','#7740FF'),
+    measurement('Desktop','font','head','Heading','Geist rendered · 48px · weight 600'),
+    {...measurement('Desktop','font','body','Body copy','Geist rendered · 20px · weight 400'),page:'About'}
+  ];
+  const {requests}=await analyze(t,rows,{color:'none',font:'none'},[]);
+  const choices=JSON.parse(requests[0].messages[1].content);
+  assert.equal(choices.color.length,2);
+  assert.equal(choices.font.length,2);
 });

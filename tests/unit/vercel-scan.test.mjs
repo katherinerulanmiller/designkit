@@ -29,3 +29,33 @@ test('the response keeps measured evidence and reviewed notes', () => {
   assert.equal(result.pages[0].comparisonRegions,undefined);
   assert.equal(result.analysis.notes[0],'No accepted claims');
 });
+
+test('hosted progress is readable before the final sheet and excludes private step data', async () => {
+  const {PassThrough, Readable}=await import('node:stream');
+  const {createGunzip}=await import('node:zlib');
+  const {streamReview}=await import('../../api/scout/research.js');
+  const {readScan,reviewProgress}=await import('../../public/review-progress.js');
+  const res=new PassThrough(), headers=new Headers();
+  res.setHeader=(key,value)=>headers.set(key,value);
+  const stream=streamReview(res);
+  const response=new Response(Readable.toWeb(res.pipe(createGunzip())),{headers});
+  const events=[];
+  let first;
+  const received=new Promise(resolve=>{first=resolve;});
+  const body=readScan(response,agents=>{events.push(agents);first();});
+  stream.progress([{agent:'Layout Analyst',status:'running',private:'hidden'}]);
+  await received;
+  assert.deepEqual(events[0],[{agent:'Layout Analyst',status:'running'}]);
+  assert.match(reviewProgress(events[0]),/Layout analyst/);
+  stream.progress([{agent:'Evidence Reviewer',status:'running'}]);
+  await stream.finish(JSON.stringify({type:'sheet',sheet:{pages:[{label:'Café'}]}}));
+  assert.deepEqual((await body).pages,[{label:'Café'}]);
+  assert.match(reviewProgress(events[1]),/each note/);
+});
+
+test('a broken review stream reports a missing sheet or the supplied scan error',async()=>{
+  const {readScan}=await import('../../public/review-progress.js');
+  const response=body=>new Response(body,{headers:{'Content-Type':'application/x-ndjson'}});
+  await assert.rejects(readScan(response('{"type":"progress","agents":[]}\n'),()=>{}),/connection closed/);
+  await assert.rejects(readScan(response('{"type":"error","message":"Capture unavailable"}\n'),()=>{}),/Capture unavailable/);
+});

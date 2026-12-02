@@ -1,4 +1,5 @@
-import { gzipSync } from 'node:zlib';
+import { constants, createGzip, gzipSync } from 'node:zlib';
+import { pipeline } from 'node:stream/promises';
 import { chromium } from 'playwright';
 import serverChromium from '@sparticuz/chromium';
 import { captureInSandbox } from '../../lib/hosted-browser.js';
@@ -20,18 +21,46 @@ async function launchHostedBrowser(options) {
     args: [...options.args, '--no-zygote', '--disable-dev-shm-usage', '--disable-gpu']});
 }
 
-export function hostedScanPayload(scan) {
+function prepareSheet(scan) {
   const pages = scan.pages.map(({comparisonRegions, ...page}) => page);
   const warnings = [...scan.warnings];
   const result = {publicReference:true, pages, warnings, unavailableViews:scan.unavailableViews, date:scan.date, analysis:scan.analysis};
-  let body = gzipSync(JSON.stringify(result));
+  let json = JSON.stringify(result);
+  let body = gzipSync(json);
   if (body.length > 4_300_000) {
     for (const page of pages) page.screenshot = null;
     warnings.push('The full-page images exceeded the hosting limit. The viewport previews and measurements are available.');
-    body = gzipSync(JSON.stringify(result));
+    json = JSON.stringify(result);
+    body = gzipSync(json);
   }
   if (body.length > 4_300_000) throw new Error('This sheet is too large to return. Try a smaller page on the same site.');
-  return body;
+  return {json, body};
+}
+
+export function hostedScanPayload(scan) {
+  return prepareSheet(scan).body;
+}
+
+function publicSteps(timeline) {
+  return timeline.map(({agent, status, ms}) => ({agent, status, ms}));
+}
+
+// A single gzip stream keeps the same image budget as the JSON route. Flush each
+// short progress line immediately, even while model calls are still running.
+export function streamReview(res) {
+  res.setHeader('Content-Type','application/x-ndjson; charset=utf-8');
+  res.setHeader('Content-Encoding','gzip');
+  const gzip = createGzip({flush:constants.Z_SYNC_FLUSH});
+  const ended = pipeline(gzip, res).catch(() => {}); // Visitors may leave mid-scan.
+  return {
+    progress(timeline) {
+      if (!gzip.destroyed) gzip.write(JSON.stringify({type:'progress', agents:publicSteps(timeline)}) + '\n');
+    },
+    async finish(line) {
+      if (!gzip.destroyed) gzip.end(line + '\n');
+      await ended;
+    }
+  };
 }
 
 export default async function handler(req, res) {
@@ -49,23 +78,29 @@ export default async function handler(req, res) {
   if (typeof url !== 'string' || !url.trim() || url.length > 1000) return fail(400,'Enter a public website URL.');
   if (running) return fail(429,'Another scan is running. Try again in a moment.');
   running = true;
+  let stream;
   try {
     const scan = process.env.DESIGNKIT_BROWSER_SNAPSHOT
       ? await captureInSandbox(url, process.env.DESIGNKIT_BROWSER_SNAPSHOT)
       : await scoutWebsite(url, {includeAbout:false, launchBrowser:launchHostedBrowser, allowPageScripts:false});
     if (req.body.review === true && process.env.HOPSCOTCH_API_KEY) {
+      if (req.headers.accept?.includes('application/x-ndjson')) {
+        stream = streamReview(res);
+        stream.progress([]);
+      }
       try {
         const {analyzeWebsite, referenceEvidence} = await import('../../lib/website-analysis.js');
         const model = {model:'anthropic/claude-sonnet-5-5', structuredMode:'json_schema'};
         const reviewer = {model:'anthropic/claude-haiku-5-5', structuredMode:'json_schema'};
-        const {claims, decisions, notes, timeline, proposed} = await analyzeWebsite(referenceEvidence(scan.pages), model, reviewer, () => {});
+        const {claims, decisions, notes, timeline, proposed} = await analyzeWebsite(referenceEvidence(scan.pages), model, reviewer, timeline => stream?.progress(timeline));
         scan.analysis = {claims, decisions, notes, proposed, approved:claims.length,
-          agents:timeline.map(({agent, status, ms}) => ({agent, status, ms}))};
+          agents:publicSteps(timeline)};
         scan.date = new Date().toISOString().slice(0,10);
       } catch {
         scan.warnings.push('AI review did not finish. The measurements are available.');
       }
     }
+    if (stream) return await stream.finish('{"type":"sheet","sheet":' + prepareSheet(scan).json + '}');
     const payload = hostedScanPayload(scan);
     res.setHeader('Content-Type','application/json; charset=utf-8');
     res.setHeader('Content-Encoding','gzip');
@@ -75,6 +110,8 @@ export default async function handler(req, res) {
     if (error.code === 'SPOTIFY_SCREENSHOTS') return fail(422, message, error.code);
     const readable = /^(?:Enter |Use screenshots|Apple’s|The (?:site|website|About|captured|mobile)|This (?:address|page|sheet)|No usable homepage capture|No visible|Website download|A (?:font|site resource))/.test(message);
     if (!readable) console.error('Hosted scanner stage:', error.name, /launch|\.so|executable|chromium|spawn/i.test(message) ? 'browser startup' : 'page capture');
-    return fail(422, readable ? message : 'The hosted browser could not capture this page. Try another URL or add a screenshot.');
+    const reason = readable ? message : 'The hosted browser could not capture this page. Try another URL or add a screenshot.';
+    if (stream) return await stream.finish(JSON.stringify({type:'error', message:reason}));
+    return fail(422, reason);
   } finally { running = false; }
 }
