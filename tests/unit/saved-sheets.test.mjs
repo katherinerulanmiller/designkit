@@ -452,3 +452,64 @@ test('touch and keyboard can outline an unmeasured mobile capture and switch bac
   await dialog.locator('.pin-action').waitFor();
   assert.deepEqual(unexpected,[]);
 });
+
+test('the scan bar shows real stages, clears on errors and resets for a new scan', async t => {
+  const {page, host, root}=await openGallery(t);
+  const result=JSON.parse(await readFile(new URL('gallery/stanford.json',root)));
+  // Hold the scan open and deliver the same newline-delimited events as the live server.
+  await page.addInitScript(() => {
+    const fetchPage=window.fetch.bind(window);
+    window.fetch=(input, init) => {
+      if (input!=='/api/scout/research' || init?.method!=='POST') return fetchPage(input,init);
+      const stream=new ReadableStream({start(controller) {
+        window.scanEvent=event=>controller.enqueue(new TextEncoder().encode(JSON.stringify(event)+'\n'));
+        window.endScan=()=>controller.close();
+      }});
+      return Promise.resolve(new Response(stream,{headers:{'Content-Type':'application/x-ndjson'}}));
+    };
+  });
+  await page.goto(host);
+  const bar=page.locator('#scan-progress');
+  const start=page.getByRole('button',{name:'Extract',exact:true});
+  const url=page.locator('#research-url');
+  const send=(event)=>page.evaluate(e=>window.scanEvent(e),event);
+  const stage=(n)=>page.locator('#scan-progress[aria-valuenow="'+n+'"]').waitFor();
+  assert.equal(await bar.isVisible(),false);
+  await start.click();
+  assert.equal(await bar.isVisible(),false);
+  await url.fill('stanford.edu');
+  await page.getByRole('checkbox',{name:'Add AI design notes'}).check();
+  await start.click();
+  await page.getByRole('progressbar',{name:'Website scan progress'}).waitFor();
+  assert.equal(await bar.getAttribute('aria-valuenow'),null);
+  await send({type:'progress',agents:[]});
+  await stage(1);
+  await send({type:'progress',agents:[{agent:'Layout Analyst',status:'running'}]});
+  await page.waitForFunction(()=>document.querySelector('#scan-progress').getAttribute('aria-valuetext').includes('Layout analyst'));
+  await send({type:'progress',agents:[{agent:'Evidence Reviewer',status:'running'}]});
+  await stage(2);
+  await send({type:'progress',agents:[{agent:'Evidence Reviewer',status:'done'}]});
+  await stage(3);
+  await send({type:'error',message:'The connection was interrupted.'});
+  await page.evaluate(()=>window.endScan());
+  await bar.waitFor({state:'hidden'});
+  assert.equal(await page.locator('#research-status').innerText(),'The connection was interrupted.');
+  await page.getByRole('checkbox',{name:'Add AI design notes'}).uncheck();
+  await page.setViewportSize({width:390,height:844});
+  await page.emulateMedia({reducedMotion:'reduce'});
+  await start.click();
+  await bar.waitFor();
+  assert.equal(await bar.getAttribute('aria-valuenow'),null);
+  assert.equal(await bar.evaluate(node=>getComputedStyle(node,'::before').animationName),'none');
+  const box=await bar.boundingBox();
+  assert(box.width>100 && box.x>=0 && box.x+box.width<=390);
+  await send({type:'sheet',sheet:{...result,analysis:undefined}});
+  await page.evaluate(()=>window.endScan());
+  await page.locator('.website-sheet:visible').waitFor();
+  assert.equal(await bar.getAttribute('aria-valuenow'),'4');
+  assert.equal(await bar.isVisible(),false);
+  await page.goto(host+'/?sheet=bootstrap');
+  await page.locator('.website-sheet:visible').waitFor();
+  assert.equal(await bar.getAttribute('aria-valuenow'),null);
+  assert.equal(await bar.isVisible(),false);
+});

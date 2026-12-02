@@ -25,6 +25,13 @@ export async function readScan(response, progress) {
   return sheet;
 }
 
+// The hosted scan first emits a timeline once both viewport measurements have returned.
+export function scanMilestone(agents) {
+  const reviewer = agents.find(step => step.agent === 'Evidence Reviewer');
+  if (reviewer) return reviewer.status === 'running' ? 2 : 3;
+  return agents.length && agents.every(step => step.status !== 'running') ? 2 : 1;
+}
+
 export function reviewProgress(agents) {
   const running = new Set(agents.filter(a => a.status==='running').map(a => a.agent));
   if (running.has('Evidence Reviewer')) return 'Reviewer · Checking each note against its sources…';
