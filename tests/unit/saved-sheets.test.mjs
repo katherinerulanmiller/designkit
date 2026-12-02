@@ -586,3 +586,32 @@ test('homepage previews unpack on hover, keyboard focus and touch without replac
   await page.locator('.website-sheet:visible').waitFor();
   assert.equal(await page.locator('#sheet-title').innerText(),'Google');
 });
+
+test('a saved sheet shows its own preview through loading and recovers from a failed download', async t => {
+  const {page,host,root,unexpected} = await openGallery(t);
+  const catalog = JSON.parse(await readFile(new URL('gallery/catalog.json',root)));
+  const bootstrap = catalog.find(sheet => sheet.slug === 'bootstrap');
+  let release, fail = true;
+  const held = new Promise(resolve => { release = resolve; });
+  await page.route('**/gallery/bootstrap.json', async route => {
+    await held;
+    if (fail) return route.fulfill({status:503,json:{error:'Unavailable'}});
+    await route.fallback();
+  });
+  await page.goto(host+'/?sheet=bootstrap#notes', {waitUntil:'domcontentloaded'});
+  const opening = page.locator('#sheet-opening');
+  await opening.getByRole('heading',{name:bootstrap.name,exact:true}).waitFor();
+  assert.equal(await page.locator('#view-research').isVisible(),false);
+  assert.equal(await page.locator('#figma-download').isVisible(),false);
+  await opening.locator('img').evaluate(img => img.decode());
+  assert.equal(await opening.locator('#opening-palette i').count(),bootstrap.palette.length);
+  release();
+  const retry = page.getByRole('button',{name:'Try again'});
+  await retry.waitFor();
+  assert.equal(await opening.isVisible(),false);
+  fail = false;
+  await retry.click();
+  await page.locator('.website-sheet:visible').waitFor();
+  assert.equal(await opening.isVisible(),false);
+  assert.deepEqual(unexpected,[]);
+});

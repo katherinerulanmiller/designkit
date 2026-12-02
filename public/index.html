@@ -3,13 +3,16 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <script>
+    if (new URLSearchParams(location.search).has('sheet')) document.documentElement.dataset.openingSheet = '';
+  </script>
   <title>DesignKit · Website design references</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=1.7">
+  <link rel="stylesheet" href="styles.css?v=1.8">
 </head>
-<body>
+<body class="in-extractor on-home">
   <header class="topbar">
     <button type="button" class="wordmark" data-view="research" aria-label="DesignKit home"><span class="brand-symbol" aria-hidden="true"><i></i><i></i><i></i></span>DesignKit</button>
     <nav class="steps" aria-label="Sections">
@@ -26,6 +29,15 @@
   </header>
 
   <main>
+    <section id="sheet-opening" aria-labelledby="opening-title">
+      <div>
+        <p role="status" class="opening-status">Opening saved sheet…</p>
+        <h1 id="opening-title">Brand sheet</h1>
+        <div id="opening-palette" aria-hidden="true"></div>
+        <a href="./#sheet-library">All sheets</a>
+      </div>
+      <div class="opening-art"><img id="opening-image" width="640" height="436" alt="" hidden></div>
+    </section>
     <section id="view-research" aria-labelledby="research-title">
       <div class="research-hero">
         <div class="research-intro">
@@ -479,6 +491,6 @@
   </main>
 
   <script type="module" src="preview-motion.js"></script>
-  <script type="module" src="app.js?v=1.7"></script>
+  <script type="module" src="app.js?v=1.8"></script>
 </body>
 </html>
