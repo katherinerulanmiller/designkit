@@ -1,6 +1,6 @@
 # DesignKit
 
-[Scan a website on DesignKit](https://designkit-sable.vercel.app/) · [GitHub Pages gallery](https://katherinerulanmiller.github.io/designkit/)
+[Scan a website on DesignKit](https://designkit-sable.vercel.app/) · [GitHub Pages gallery](https://katherinerulanmiller.github.io/designkit/) · [Poster handoff](handoff/)
 
 Paste a website link into DesignKit to see what gives the page its look. It opens the page at computer and phone sizes and collects the colors, fonts, and logos it can find. Turn on AI notes and one helper picks out colors and lettering, another looks at how the page is arranged, and a third checks their notes against the page. You get a sheet with pictures and design details you can save.
 

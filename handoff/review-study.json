@@ -1,0 +1,141 @@
+{
+  "study": "November 28 five-site visual review",
+  "release": "7feb20728413020de3d44d7fa2c89603bfa9c7a8",
+  "unit": "one proposed visual difference between a desktop and mobile capture",
+  "grader_type": "two independent AI graders",
+  "summary": {
+    "total": 11,
+    "exactAgreements": 5,
+    "jointlySupported": 5,
+    "jointlyIncorrect": 0,
+    "jointlyUnclear": 0,
+    "disagreements": 6,
+    "falseRejectionsAmongJointlySupported": {
+      "numerator": 0,
+      "denominator": 5,
+      "rate": 0.0
+    },
+    "falseApprovalsAmongJointlyIncorrect": {
+      "numerator": 0,
+      "denominator": 0,
+      "rate": null
+    }
+  },
+  "cost_usd": {
+    "DesignKit proposal and review": 0.105161,
+    "independent grading": 0.155965,
+    "combined": 0.261126
+  },
+  "cases": [
+    {
+      "id": "C980",
+      "website": "National Park Service",
+      "claim": "Official .gov description text wraps on mobile",
+      "desktop": "The .gov explanation sits on one wide line across the full page width.",
+      "mobile": "The same explanation reflows into two lines within the narrower column.",
+      "designkit": "Approved",
+      "Gemini": "Incorrect",
+      "GPT": "Supported"
+    },
+    {
+      "id": "C296",
+      "website": "National Park Service",
+      "claim": "HTTPS lock paragraph reflows into more lines on mobile",
+      "desktop": "The lock and HTTPS paragraph fits in a single wide line.",
+      "mobile": "The same paragraph wraps across several lines in the narrow column.",
+      "designkit": "Approved",
+      "Gemini": "Supported",
+      "GPT": "Supported"
+    },
+    {
+      "id": "C403",
+      "website": "Linux Kernel Archives",
+      "claim": "Protocol table header spacing",
+      "desktop": "Protocol and Location headers sit in separate columns with a wide gap between them.",
+      "mobile": "The Protocol and Location headers run together with almost no gap between columns, so they read as one line.",
+      "designkit": "Withheld",
+      "Gemini": "Incorrect",
+      "GPT": "Supported"
+    },
+    {
+      "id": "C448",
+      "website": "Linux Kernel Archives",
+      "claim": "Latest Release arrow placement",
+      "desktop": "The download arrow sits to the right of the 7.3.6 version number inside the yellow button.",
+      "mobile": "The download arrow stays beside the 7.3.6 version number inside the narrower yellow button, with the same inline layout.",
+      "designkit": "Withheld",
+      "Gemini": "Incorrect",
+      "GPT": "Supported"
+    },
+    {
+      "id": "C252",
+      "website": "Rhode Island School of Design",
+      "claim": "Navigation link stack",
+      "desktop": "Eight links stack vertically at the top-left of a wide navigation region.",
+      "mobile": "The same eight links stack at the left edge, starting lower because the logo sits above them.",
+      "designkit": "Approved",
+      "Gemini": "Supported",
+      "GPT": "Supported"
+    },
+    {
+      "id": "C535",
+      "website": "Rhode Island School of Design",
+      "claim": "Search and menu controls below nav",
+      "desktop": "Search icon and blue menu button sit left-aligned directly under the link list.",
+      "mobile": "Search icon and blue menu button sit left-aligned under the link list, shifted down the page.",
+      "designkit": "Approved",
+      "Gemini": "Incorrect",
+      "GPT": "Supported"
+    },
+    {
+      "id": "C297",
+      "website": "The A11Y Project",
+      "claim": "Main navigation wraps to two rows",
+      "desktop": "All five nav links (Posts, Spotlight, Resources, About, Checklist) sit in one row at the top right.",
+      "mobile": "The same nav links wrap into two rows, with About and Checklist moved to the second row.",
+      "designkit": "Approved",
+      "Gemini": "Supported",
+      "GPT": "Supported"
+    },
+    {
+      "id": "C479",
+      "website": "The A11Y Project",
+      "claim": "Brand logo and title alignment",
+      "desktop": "The logo and title are left-aligned in the header, starting near the left edge.",
+      "mobile": "The logo and title are shifted right and sit centered in the header, with the title beside the logo.",
+      "designkit": "Approved",
+      "Gemini": "Supported",
+      "GPT": "Incorrect"
+    },
+    {
+      "id": "C110",
+      "website": "The A11Y Project",
+      "claim": "Intro paragraph reflows to more lines",
+      "desktop": "The intro paragraph wraps to two lines within the wide white card.",
+      "mobile": "The same intro paragraph wraps to three lines within the narrower card.",
+      "designkit": "Approved",
+      "Gemini": "Supported",
+      "GPT": "Supported"
+    },
+    {
+      "id": "C185",
+      "website": "OpenStreetMap",
+      "claim": "Intro notice text wraps to two lines on mobile",
+      "desktop": "The JavaScript notice sits on one long line across the left column.",
+      "mobile": "The same notice wraps onto two lines within the narrower viewport, making the text block taller.",
+      "designkit": "Approved",
+      "Gemini": "Supported",
+      "GPT": "Supported"
+    },
+    {
+      "id": "C844",
+      "website": "OpenStreetMap",
+      "claim": "Second paragraph shifts down on mobile",
+      "desktop": "The slippy map paragraph sits on one line at the top of the page content.",
+      "mobile": "The slippy map paragraph remains on one line but is pushed lower by the wrapped notice above it.",
+      "designkit": "Withheld",
+      "Gemini": "Incorrect",
+      "GPT": "Supported"
+    }
+  ]
+}
