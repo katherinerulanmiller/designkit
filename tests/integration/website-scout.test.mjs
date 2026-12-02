@@ -243,6 +243,30 @@ try {
   assert.equal(posterScan.warnings.filter(w => w.includes('the video poster did not load')).length, 2);
   console.log('PASS  a missing visible video poster is reported for each affected viewport');
 
+  const publishedPoster = 'https://a2-us.storyblok.com/f/1023936/1920x1080/194d4d402c/digital-brain-cover.jpg/m/1500x0/filters:quality(60)';
+  const stanfordFixture = (poster, seen) => async url => {
+    seen.push(url.href);
+    if (url.pathname === '/robots.txt') return fixtures['/robots.txt'];
+    if (url.hostname === 'stanford.edu') return reply('', 'text/plain', 301, {location:'https://www.stanford.edu/'});
+    if (url.href !== 'https://www.stanford.edu/') throw Error('Unexpected request');
+    return reply('<main><h1>Fresh page heading</h1><video width="300" height="180" poster="' + poster + '"></video></main>');
+  };
+  const stanfordRequests = [];
+  const fresh = await scoutWebsite('https://stanford.edu', {includeAbout:false,fetchResource:stanfordFixture(publishedPoster, stanfordRequests)});
+  assert.deepEqual(fresh.pages.map(p=>p.device), ['Desktop','Mobile']);
+  assert(!fresh.warnings.some(w=>w.includes('video poster')));
+  for (const p of fresh.pages) {
+    assert.equal(p.captureSource.kind, 'matched-publisher-poster');
+    assert.equal(p.captureSource.poster, publishedPoster);
+    assert.equal(p.reference.fonts.find(f=>f.role==='Heading').evidence.sampleText, 'Fresh page heading');
+  }
+  assert(!stanfordRequests.some(u=>u.includes('storyblok')));
+  const changed = await scoutWebsite('https://www.stanford.edu/', {includeAbout:false,
+    fetchResource:stanfordFixture(publishedPoster.replace('digital-brain-cover','new-story'), [])});
+  assert(changed.pages.every(p=>!p.captureSource));
+  assert.equal(changed.warnings.filter(w=>w.includes('the video poster did not load')).length,2);
+  console.log('PASS  fresh Stanford views use the exact publisher still and never substitute it for a different story');
+
   const assetsSeen = [];
   const hosted = await scoutWebsite(base, {includeAbout:false, fetchResource:async url => {
     assetsSeen.push(url.href);

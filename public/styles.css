@@ -718,7 +718,9 @@ body.on-home { --line:#dedee2; --muted:#56545d; --home-width:1120px; --gutter:cl
 .research-entry button.primary { border:0; border-radius:8px; padding:0 20px; color:white; background:#211f26; }
 .research-entry button.primary:hover { background:#493b61; }
 #review-opt-in:not([hidden]) { display:inline-flex; align-items:center; gap:8px; margin-top:10px; min-height:32px; color:var(--muted); font-size:.88rem; cursor:pointer; }
-#review-scan { appearance:none; position:relative; width:27px; height:16px; margin:0; border:1px solid #85818c; border-radius:12px; background:white; cursor:pointer; }
+#review-label { color:var(--ink); font-weight:600; }
+#review-help { display:block; max-width:46ch; font-size:inherit; line-height:1.4; }
+#review-scan { flex:none; appearance:none; position:relative; width:27px; height:16px; margin:0; border:1px solid #85818c; border-radius:12px; background:white; cursor:pointer; }
 #review-scan::before { content:''; position:absolute; top:2px; left:2px; width:10px; height:10px; border-radius:50%; background:#686570; }
 #review-scan:checked { background:#5b3b9c; border-color:#5b3b9c; }
 #review-scan:checked::before { background:white; transform:translateX(11px); }

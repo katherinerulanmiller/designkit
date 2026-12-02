@@ -37,7 +37,10 @@
               <input id="research-url" type="url" required maxlength="1000" placeholder="Paste a website URL" autocomplete="url" autocapitalize="none" spellcheck="false">
               <button id="research-submit" class="primary" type="submit">Extract</button>
             </div>
-            <label id="review-opt-in" title="Send measured website styles to the AI reviewer" hidden><input id="review-scan" type="checkbox"> Include AI notes</label>
+            <label id="review-opt-in" hidden>
+              <input id="review-scan" type="checkbox" aria-labelledby="review-label" aria-describedby="review-help">
+              <span><span id="review-label">Add AI design notes</span><small id="review-help">See where colors and fonts are used and how the layout changes on mobile.</small></span>
+            </label>
           </form>
           <p id="research-status" role="status"></p>
           <details class="screenshot-option" id="local-shot-option"><summary>Use screenshots instead</summary>
@@ -346,7 +349,7 @@
         <button type="button" id="pick-detail" class="plain-control" hidden>Pick a detail</button>
         <button type="button" id="ask-website" class="plain-control" aria-controls="sheet-question-form" aria-expanded="false" hidden>Ask this sheet</button>
         <button type="button" id="analyze-website" class="plain-control" hidden>Explain design</button>
-        <button type="button" id="show-design-notes" class="plain-control" aria-controls="reference-analysis" hidden>Design notes</button>
+        <button type="button" id="show-design-notes" class="plain-control" aria-controls="reference-analysis" hidden>AI design notes</button>
         <button type="button" id="reference-use" class="plain-control">Use in brief</button>
       </div>
       <form id="sheet-question-form" class="sheet-question" hidden>
@@ -363,6 +366,8 @@
       </form>
       <div id="website-reference"></div>
       <section id="reference-analysis" class="k-section" aria-label="Website analysis" hidden>
+        <h2>AI design notes</h2>
+        <p class="hint" id="review-explainer" hidden>Two analysts look for color, type, and layout patterns. A reviewer checks each note against the measurements. Select a source below to see the evidence.</p>
         <p id="reference-analysis-status" role="status" tabindex="-1"></p>
         <details id="website-run"><summary>Run details</summary>
           <ol id="reference-timeline" class="pipeline" hidden></ol>

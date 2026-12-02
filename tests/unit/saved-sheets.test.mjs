@@ -103,6 +103,37 @@ test('shareable examples load saved captures and review decisions without a scan
 });
 
 
+test('the demo form explains optional notes and reviews the freshly submitted URL', async t => {
+  const {page, host, root} = await openGallery(t);
+  const record = JSON.parse(await readFile(new URL('gallery/stanford.json', root)));
+  const requests = [];
+  await page.route('**/api/scout/research', async route => {
+    const body = route.request().postDataJSON();
+    requests.push(body);
+    await route.fulfill({json:{...record, analysis:body.review ? record.analysis : undefined}});
+  });
+  for (const review of [false, true]) {
+    await page.goto(host);
+    const option = page.getByRole('checkbox', {name:'Add AI design notes'});
+    await option.waitFor();
+    assert.equal(await option.isChecked(), false);
+    assert.match(await page.locator('#review-help').innerText(), /colors and fonts.*layout changes/);
+    if (review) await option.check();
+    await page.locator('#research-url').fill('stanford.edu');
+    await page.getByRole('button', {name:'Extract', exact:true}).click();
+    await page.locator('.website-sheet:visible').waitFor();
+    assert.deepEqual(requests.at(-1), review ? {url:'https://stanford.edu',review:true} : {url:'https://stanford.edu'});
+    assert.equal(await page.locator('#reference-analysis').isVisible(), review);
+    if (review) {
+      await page.getByRole('button', {name:'AI design notes', exact:true}).click();
+      assert.match(await page.locator('#reference-analysis-status').innerText(), /^Live review/);
+      assert.match(await page.locator('#review-explainer').innerText(), /reviewer checks each note/);
+      await page.locator('.reference-claim button').first().click();
+      await page.locator('.reference-selected-evidence:visible').waitFor();
+    }
+  }
+});
+
 test('new library examples open both captures, reviewer verdicts and the Figma export', async t => {
   const {page, host, root, unexpected} = await openGallery(t);
   const examples = [

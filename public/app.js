@@ -705,6 +705,7 @@ function sheetCaptures(siblings, selected, choose, warnings) {
         imageDownload(p.screenshot || p.preview, assetName(p) + '-screenshot', p.screenshot ? 'Download screenshot' : 'Download viewport')),
       missingImages && el('p', {class:'hint'}, 'Some images from the original page did not load.'),
       p.captureSource?.kind === 'homepage-video-still' && el('p', {class:'hint'}, 'Still from the homepage video.'),
+      p.captureSource?.kind === 'matched-publisher-poster' && el('p', {class:'hint'}, 'Live page with a saved copy of its video still.'),
       missingPoster && el('p', {class:'hint'}, 'The original video preview could not load.'),
       missingAnimation && el('p', {class:'hint'}, 'Animated artwork may be missing from this screenshot.'),
       el('button', {type:'button', class:'capture-choice', 'aria-label':device + ' capture',
@@ -781,8 +782,8 @@ function renderWebsiteReference(pages, { example, warnings = [], unavailableView
         (preview || screenshot) ? el('div', { class: 'reference-capture', tabindex: '0', 'aria-label': `Scrollable ${label.toLowerCase()} screenshot` },
           renderImage(screenshot || preview, `Screenshot of ${source}`)) : el('p', { class: 'hint' }, 'A screenshot was unavailable for this page.'))));
   });
-  const exportPages = pages.filter(page => page.reference).map(({ source, label, device, viewport, preview, reference }) =>
-    ({ source, label, device, viewport, preview, reference: {
+  const exportPages = pages.filter(page => page.reference).map(({ source, label, device, viewport, preview, captureSource, reference }) =>
+    ({ source, label, device, viewport, preview, captureSource, reference: {
       ...reference, fonts: reference.fonts.map(font => ({ ...font, rendered: renderedFontNames(font) })),
     } }));
   $('figma-download').hidden = !exportPages.length;
@@ -907,6 +908,7 @@ async function openWebsiteScan(endpoint, data, research = false) {
     $('analyze-website').disabled = false;
     $('reference-use').hidden = Boolean(publishedGallery || body.example || body.publicReference);
     $('show-design-notes').hidden = !(publishedGallery && body.analysis);
+    $('review-explainer').hidden = !(publishedGallery && body.analysis);
     $('reference-analysis').hidden = true;
     $('reference-claims').replaceChildren();
     $('earlier-review').hidden = true;
@@ -916,12 +918,12 @@ async function openWebsiteScan(endpoint, data, research = false) {
     if (publishedGallery && body.analysis) {
       $('reference-analysis').hidden = false;
       const decisions = body.analysis.decisions;
-      if (savedSheet !== null && Array.isArray(decisions)) {
+      if (Array.isArray(decisions)) {
         const count = verdict => decisions.filter(item => item.verdict === verdict).length;
         const counts = [count('approved') + ' approved', count('rejected') + ' rejected'];
         if (count('unreviewed')) counts.push(count('unreviewed') + ' unreviewed');
-        $('show-design-notes').textContent = 'Reviewer decisions';
-        $('reference-analysis-status').textContent = 'Saved review · ' + counts.join(' · ');
+        $('show-design-notes').textContent = savedSheet !== null ? 'Reviewer decisions' : 'AI design notes';
+        $('reference-analysis-status').textContent = (savedSheet !== null ? 'Saved review' : 'Live review') + ' · ' + counts.join(' · ');
       } else {
         $('reference-analysis-status').textContent = 'Reviewed brand observations · Captured ' + body.date;
       }
