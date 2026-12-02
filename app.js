@@ -490,6 +490,13 @@ async function loadGallery() {
     $('research-status').textContent = 'Choose an available saved sheet below.';
     return;
   }
+  $('opening-title').textContent = entry.name;
+  document.title = entry.name + ' · DesignKit';
+  const preview = $('opening-image');
+  preview.onload = () => { preview.hidden = false; };
+  preview.src = 'gallery/previews/' + encodeURIComponent(entry.slug) + '.jpg';
+  $('opening-palette').replaceChildren(...(entry.palette || []).filter(color => /^#[a-f0-9]{6}$/i.test(color))
+    .map(color => el('i', {style:'background-color:' + color})));
   if (entry.showcase) {
     const nav = $('showcase-sheets');
     nav.replaceChildren(...catalog.filter(item => item.showcase).map(link));
@@ -509,7 +516,14 @@ if (publishedGallery) {
       openWebsiteScan('/api/scout/references/' + index, null, true)}, name === 'Apple' ? 'Apple · screenshots' : name));
   });
 }
-loadGallery().catch(() => { $('gallery-status').textContent = 'The saved sheets could not load. Refresh to try again.'; });
+function showLoadError(status, message) {
+  status.replaceChildren(message + ' ', el('button', {type:'button', class:'link', onclick:() => location.reload()}, 'Try again'));
+}
+loadGallery().catch(() => {
+  showLoadError($(savedSheet === null ? 'gallery-status' : 'research-status'), 'The sheet library could not load.');
+}).finally(() => {
+  delete document.documentElement.dataset.openingSheet;
+});
 $('research-form').addEventListener('submit', event => {
   event.preventDefault();
   const url = $('research-url').value.trim();
@@ -980,11 +994,19 @@ async function openWebsiteScan(endpoint, data, research = false) {
       progress.setAttribute('aria-valuetext', 'Sheet ready');
     }
     if (available && atSource) {
-      setView('reference');
-      if (research) status.textContent = '';
+      const showSheet = () => {
+        delete document.documentElement.dataset.openingSheet;
+        setView('reference');
+        if (research) status.textContent = '';
+      };
+      if (savedSheet !== null && document.startViewTransition && !document.activeViewTransition &&
+          !document.hidden && !document.querySelector('dialog[open]') && matchMedia('(prefers-reduced-motion:no-preference)').matches) {
+        await document.startViewTransition(showSheet).updateCallbackDone;
+      } else showSheet();
     }
   } catch (error) {
-    status.textContent = (error.message || 'The website could not be inspected.') + (research ? '' : ' Continue to enter the basics, or go back to upload screenshots.');
+    if (research && savedSheet !== null) showLoadError(status, 'This saved sheet could not be opened.');
+    else status.textContent = (error.message || 'The website could not be inspected.') + (research ? '' : ' Continue to enter the basics, or go back to upload screenshots.');
     if (research && savedSheet === null) {
       $('local-shot-option').open = true;
       if (error.code === 'SPOTIFY_SCREENSHOTS') {
