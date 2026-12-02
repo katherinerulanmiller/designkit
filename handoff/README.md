@@ -2,7 +2,27 @@
 
 **Katie, Darren and Grace · Stanford CS193T Thinking with AI · December 1, 2026**
 
-Open [the editable poster brief](Poster%20handoff.docx) for editable copy, the project pivot, the agent workflow, a one-minute demo and results with their limitations. The four PNGs in [figures](figures/) are ready to place. The [repository root](../) contains the complete public DesignKit release, including its saved sheets, tests, dependency lockfile, deployment configuration and Chrome clipper source.
+Open [the editable poster brief](Poster%20handoff.docx) for the problem statement, our ethical choices, the agent workflow, and a one-minute demo. The four PNGs in [figures](figures/) are ready to place. The [repository root](../) contains the complete public DesignKit release, including its saved sheets, tests, dependency lockfile, deployment configuration and Chrome clipper source.
+
+## Poster copy
+
+### Problem statement
+
+A designer saves a screenshot because something about a website works. A week later, it can be hard to remember what caught their eye. Was it the heading, the color of a button, or the way the menu changed on a phone? DesignKit lets designers save the specific detail, trace it back to its source, and write down why they chose it.
+
+### Why we changed what the AI does
+
+Our first prototype, Clubkit, generated social media posts. We worried that making it easier to fill a feed could add more content for people to scroll past. We wanted AI to help someone look more closely at work people had already made.
+
+Cropping a detail can hide who made the original work. DesignKit keeps the source link beside each saved item and shows logos as they appeared on the site. AI notes are optional and point to evidence the designer can inspect. The designer chooses what to keep and writes the reason in their own words.
+
+### How we checked the AI
+
+We asked a simple question. When the AI describes a change between desktop and mobile, can you actually see it in the highlighted area? Across five websites, the AI proposed 11 changes. DesignKit’s reviewer approved eight and withheld three. Those counts tell us what the reviewer decided. They do not establish how often it was right.
+
+On the Rhode Island School of Design site, the reviewer approved a note about Search and Menu, but the highlight showed only Search. We changed the reviewer to check each part of a note against its highlight. On the same screenshots, it kept the observation that the search icon moved down 32 pixels and dropped the unsupported mention of Menu.
+
+Whether DesignKit helps people develop their own taste is still open. A next study could ask designers to revisit a saved screenshot and an annotated board item a week later and explain which detail they would borrow for a new design and why.
 
 ## Links to share
 
