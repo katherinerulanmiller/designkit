@@ -2,6 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {chromium} from 'playwright';
+import {materializeFigArchive, parseFigBuffer} from '@open-pencil/fig';
+import {createHash} from 'node:crypto';
 
 async function openGallery(t) {
   const browser = await chromium.launch({chromiumSandbox:true});
@@ -28,6 +30,17 @@ async function openGallery(t) {
     return route.fulfill({path:new URL('.' + pathname, root).pathname});
   });
   return {page, host, root, unexpected};
+}
+
+async function downloadFig(page) {
+  const downloading = page.waitForEvent('download');
+  await page.getByRole('button', {name:'Download Figma file'}).click();
+  const file = await downloading;
+  assert.match(file.suggestedFilename(), /\.fig$/);
+  assert.equal(await file.failure(), null);
+  const bytes = await readFile(await file.path());
+  const buffer = bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength);
+  return {graph:materializeFigArchive(buffer).graph, records:parseFigBuffer(buffer).nodeChanges};
 }
 
 test('shareable examples load saved captures and review decisions without a scan', async t => {
@@ -86,7 +99,25 @@ test('shareable examples load saved captures and review decisions without a scan
   const active = page.locator('.website-sheet:visible');
   assert.equal(await page.locator('#sheet-title').innerText(), 'Google');
   assert(await page.locator('#figma-download').isVisible());
+  const {graph, records} = await downloadFig(page);
+  const boards = graph.getChildren(graph.getPages()[0].id);
+  assert.deepEqual(boards.filter(n => n.name !== 'Components').map(n => n.name), ['Home · Desktop','Home · Mobile']);
+  const layers = [...graph.getAllNodes()];
+  const about = layers.find(n => n.type === 'INSTANCE' && n.name === 'Link / About');
+  assert.equal(graph.getNode(about.componentId).type, 'COMPONENT');
+  assert.ok(graph.getChildren(about.id).some(n => n.type === 'TEXT' && n.text === 'About'));
+  assert.equal(graph.variables.size, new Set(record.pages.flatMap(p => p.reference.colors.slice(0,10).map(c => c.hex.toUpperCase()))).size);
+  const variables = records.filter(n => n.type === 'VARIABLE').map(n => n.guid);
+  const alias = records.find(n => n.fillPaints?.[0]?.colorVar)?.fillPaints[0].colorVar.value.alias.guid;
+  assert.ok(variables.some(v => v.sessionID === alias.sessionID && v.localID === alias.localID));
+  assert.ok(records.some(n => n.styleType === 'TEXT' && n.fontName.family === 'Arial'));
+  const style = records.find(n => n.styleType === 'TEXT' && n.fontName.family === 'Arial');
+  assert.ok(records.some(n => n.textData?.characters === 'Aa' && n.styleIdForText?.guid?.localID === style.guid.localID));
   for (const capture of record.pages) {
+    const sha = uri => createHash('sha1').update(Buffer.from(uri.split(',')[1], 'base64')).digest('hex');
+    const picture = layers.find(n => n.name === capture.device + ' screenshot');
+    assert.equal(picture.fills[0].imageHash, sha(capture.preview));
+    assert.ok(graph.images.has(sha(capture.reference.logos[0].image)));
     await page.locator('#sheet-devices').getByRole('button', {name:capture.device,exact:true}).click();
     assert.equal(await active.locator('.sheet-swatch:visible').count(), capture.reference.colors.length);
     assert.equal(await active.locator('.sheet-mark img:visible').count(), capture.reference.logos.length);
@@ -126,6 +157,10 @@ test('the demo form explains optional notes and reviews the freshly submitted UR
     assert.equal(await page.locator('#reference-analysis').isVisible(), review);
     if (review) {
       await page.getByRole('button', {name:'AI design notes', exact:true}).click();
+      const {graph} = await downloadFig(page);
+      const names = [...graph.getAllNodes()].map(n => n.name);
+      assert.ok(names.includes('Desktop screenshot') && names.includes('Mobile screenshot'));
+      assert.ok(names.includes('Components'));
       assert.match(await page.locator('#reference-analysis-status').innerText(), /^Live review/);
       assert.match(await page.locator('#review-explainer').innerText(), /reviewer checks each note/);
       await page.locator('.reference-claim button').first().click();
@@ -185,7 +220,9 @@ test('new library examples open both captures, reviewer verdicts and the Figma e
       }
     }
     const downloading = page.waitForEvent('download');
-    await page.getByRole('button', {name:'Download Figma kit'}).click();
+    await page.locator('#figma-menu > summary').click();
+    await page.locator('#figma-menu details > summary').click();
+    await page.getByRole('button', {name:'Download plugin data (.json)'}).click();
     const file = await downloading;
     assert.equal(await file.failure(), null);
     const kit = JSON.parse(await readFile(await file.path(), 'utf8'));

@@ -806,6 +806,9 @@ body.on-sheet { --line:#dedee2; --muted:#56545d; --q-accent:#5d3aa2; --gutter:cl
 #figma-download { padding:12px 20px; color:white; background:#221f28; font:530 .95rem var(--font-ui); border:0; border-radius:9px; cursor:pointer; }
 #figma-download:hover { background:#493b61; }
 .kit-export #figma-menu { position:relative; }
+#figma-status { max-width:25ch; font-size:.82rem; line-height:1.4; color:var(--muted); }
+#figma-status:empty { display:none; }
+#figma-download:disabled { opacity:.65; cursor:progress; }
 .kit-export summary { cursor:pointer; color:var(--muted); font-size:.84rem; padding:4px 0; }
 .kit-export .figma-options { width:min(270px,72vw); font-size:.9rem; line-height:1.45; box-shadow:0 8px 28px #211a331a; }
 .on-sheet .sheet-tools { display:flex; align-items:center; gap:8px 16px; margin:0; padding:0 0 18px; border-bottom:1px solid var(--line); }

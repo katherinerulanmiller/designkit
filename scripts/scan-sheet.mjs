@@ -1,5 +1,9 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
+import {fileURLToPath} from 'node:url';
+import {build} from 'esbuild';
+import {chromium} from 'playwright';
+import {renderedFontNames} from '../public/design-tokens.js';
 import {scoutWebsite} from '../lib/website-scout.js';
 const url = process.argv[2] || process.env.SCAN_URL;
 if (!url) throw new Error('Supply a public website URL.');
@@ -9,7 +13,28 @@ const pages = scan.pages.map(({source,label,device,viewport,preview,reference}) 
   ({source,label,device,viewport,preview,reference}));
 const output = path.resolve('scan-output');
 await fs.mkdir(output,{recursive:true});
-await fs.writeFile(path.join(output,'website.designkit.json'),JSON.stringify({format:'designkit/1',example:false,pages}));
+const kit = {format:'designkit/1', example:false, pages:pages.map(page => ({...page, reference:{
+  ...page.reference, fonts:page.reference.fonts.map(f => ({...f, rendered:renderedFontNames(f)}))
+}}))};
+await fs.writeFile(path.join(output,'website.designkit.json'), JSON.stringify(kit));
+// Use the same browser writer as the website, with no network access during conversion.
+const bundle = await build({entryPoints:[fileURLToPath(new URL('../lib/figma-file.js',import.meta.url))],
+  bundle:true, write:false, format:'iife', globalName:'DesignKitFigma', platform:'browser', minify:true});
+const browser = await chromium.launch({chromiumSandbox:true});
+try {
+  const tab = await browser.newPage({offline:true});
+  await tab.addScriptTag({content:bundle.outputFiles[0].text});
+  const download = tab.waitForEvent('download');
+  await tab.evaluate(async kit => {
+    const {bytes} = await DesignKitFigma.createFigmaFile(kit);
+    const link = document.createElement('a');
+    link.href = URL.createObjectURL(new Blob([bytes]));
+    link.download = 'website.fig';
+    document.body.append(link);
+    link.click();
+  }, kit);
+  await (await download).saveAs(path.join(output,'website.fig'));
+} finally { await browser.close(); }
 const escape = value => String(value).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
 const views = pages.map(({device,viewport,preview,reference})=>{
   const colors = reference.colors.map(c=>'<li><i style="background:'+escape(c.hex)+'"></i> '+escape(c.hex)+' · '+escape(c.uses.join(', '))+'</li>').join('');

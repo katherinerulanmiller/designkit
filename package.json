@@ -12,14 +12,21 @@
     "demo:gamma": "node scripts/demo-gamma.js",
     "test": "node tests/integration/website-scout.test.mjs && node tests/unit/figma-import.test.mjs && node --test tests/integration/clipper.test.mjs tests/unit/vercel-scan.test.mjs tests/unit/website-identity.test.mjs tests/unit/saved-sheets.test.mjs tests/unit/clipper.test.mjs",
     "build:pages": "node scripts/build-pages.mjs",
-    "scan:sheet": "node scripts/scan-sheet.mjs"
+    "scan:sheet": "node scripts/scan-sheet.mjs",
+    "prestart": "node scripts/build-figma.mjs",
+    "predev": "node scripts/build-figma.mjs",
+    "pretest": "node scripts/build-figma.mjs"
   },
   "dependencies": {
+    "@open-pencil/fig": "0.16.0",
+    "@open-pencil/kiwi": "0.16.0",
+    "@open-pencil/scene-graph": "0.16.0",
     "@sparticuz/chromium": "153.0.0",
     "@vercel/sandbox": "4.0.0",
     "ajv": "^8.20.0",
     "dotenv": "^16.4.5",
     "express": "^4.19.2",
+    "fflate": "0.8.3",
     "ipaddr.js": "2.2.0",
     "jszip": "3.10.2",
     "openai": "^7.55.0",

@@ -8,3 +8,5 @@ logs/
 .DS_Store
 
 .vercel/
+
+/public/figma-writer.js

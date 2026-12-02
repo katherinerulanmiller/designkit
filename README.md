@@ -4,7 +4,7 @@
 
 Paste a website link into DesignKit to see what gives the page its look. It opens the page at computer and phone sizes and collects the colors, fonts, and logos it can find. Turn on AI notes and one helper picks out colors and lettering, another looks at how the page is arranged, and a third checks their notes against the page. You get a sheet with pictures and design details you can save.
 
-Click a swatch or type sample to see where it came from. You can download the screenshots, available marks, type samples, CSS, or a kit for Figma.
+Click a swatch or type sample to see where it came from. You can download the screenshots, available marks, type samples, CSS, or an editable Figma file. On a saved or freshly scanned sheet, choose **Download Figma file** and drag the `.fig` file into Figma Drafts. The file includes a board per captured view, a reusable component library, local color variables, and embedded screenshot and mark images. Fonts are referenced by name and may need to be installed. The optional developer plugin still accepts the separate JSON download under **How to open**.
 
 The [saved examples](https://designkit-sable.vercel.app/?sheet=bootstrap) open the Bootstrap, GOV.UK Design System and CSS Zen Garden scans directly. Each sheet includes its recorded reviewer decisions and downloadable assets. The GOV.UK sheet also links to its earlier font rejection. The gallery also includes Google, Python, The A11Y Project, Stanford University, AMD, NVIDIA, Smitten Kitchen and Major League Baseball. Their recorded AI observations have already been checked against the cited measurements. Visitors can explore the evidence, download the kits, or sample the colors of their own desktop and mobile screenshots locally. Responsive screenshot review is an optional example under the gallery.
 
@@ -32,7 +32,7 @@ npm start
 
 Open http://localhost:3000, enter a public URL and choose **Extract**. A key is optional for extraction. The private server-side Hopscotch integration powers **Explain design**, **Ask this sheet** and **Compare**. Read the setup prompt with `npm run check:hopscotch` if you are configuring your own account. Keep credentials outside version control.
 
-You can also run **Actions → Scan a website → Run workflow** in a writable copy of this repository. Enter a permitted public homepage. Download the resulting artifact for an offline HTML reference and a Figma kit. The workflow runs the real scanner without AI credentials. To run the same scan locally:
+You can also run **Actions → Scan a website → Run workflow** in a writable copy of this repository. Enter a permitted public homepage. Download the resulting artifact for an offline HTML reference and an importable `website.fig` file. The workflow runs the real scanner without AI credentials. To run the same scan locally:
 
 ```sh
 npm run scan:sheet -- https://www.python.org/

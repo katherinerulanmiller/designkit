@@ -1,3 +1,4 @@
+import {buildFigmaWriter} from './build-figma.mjs';
 import {packageClipper} from './package-clipper.mjs';
 import fs from 'node:fs/promises';
 import path from 'node:path';
@@ -7,9 +8,10 @@ const source = path.join(root, 'public');
 const target = path.join(root, 'dist');
 await fs.mkdir(target, {recursive:true});
 for (const name of await fs.readdir(source)) {
-  if (!/^[\w-]+\.(?:js|css)$/.test(name)) continue;
+  if (name === 'figma-writer.js' || !/^[\w-]+\.(?:js|css)$/.test(name)) continue;
   await fs.copyFile(path.join(source,name), path.join(target,name));
 }
+await buildFigmaWriter(target);
 const hosting = process.argv.includes('--live') ? 'live' : 'pages';
 const boardUrl = hosting === 'pages' ? 'https://katherinerulanmiller.github.io/designkit/' :
   process.env.VERCEL_ENV === 'preview' && process.env.VERCEL_URL ? 'https://' + process.env.VERCEL_URL + '/' : 'https://designkit-sable.vercel.app/';

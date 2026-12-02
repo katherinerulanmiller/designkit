@@ -335,11 +335,17 @@
       <header class="sheet-mast">
         <div><p id="sheet-kind">Brand sheet</p><h1 id="sheet-title"></h1><div id="sheet-source"></div></div>
         <div class="kit-export">
-          <button type="button" id="figma-download">Download Figma kit</button>
-          <details id="figma-menu"><summary>Import help</summary><div class="figma-options">
-            <p>In Figma desktop, choose Plugins → Development → New plugin. Choose Design and Run once. Replace its code.js with the importer.</p>
-            <a href="designkit-import.js" download="code.js">Download importer</a>
-            <p>Run your plugin and choose your .designkit.json file.</p>
+          <button type="button" id="figma-download">Download Figma file</button>
+          <small id="figma-status" role="status"></small>
+          <details id="figma-menu"><summary>How to open</summary><div class="figma-options">
+            <p>Open Figma, go to Drafts, and drag in the .fig file. Open the imported file to edit the boards or reuse a component.</p>
+            <a href="https://www.figma.com/files/drafts" target="_blank" rel="noopener noreferrer">Open Figma Drafts ↗</a>
+            <a id="google-figma-example" href="https://www.figma.com/design/63NFDt6805HXqCoR1gHcak/Google-DesignKit?node-id=1-11" target="_blank" rel="noopener noreferrer" hidden>See the original Google Figma example ↗</a>
+            <details><summary>Developer plugin</summary>
+              <p>For an existing DesignKit importer, download its data below. To install it in Figma desktop, create a Run once development plugin and replace code.js with the importer.</p>
+              <button type="button" class="plain-control" id="figma-data">Download plugin data (.json)</button>
+              <a href="designkit-import.js" download="code.js">Download importer</a>
+            </details>
           </div></details>
         </div>
       </header>
