@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="See how DesignKit turns a website into a reference sheet with colors, type, screenshots, and design details you can collect.">
+  <title>How it works · DesignKit</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css?v=1.6">
+</head>
+<body class="in-extractor on-home guide-page">
+  <header class="topbar">
+    <a class="wordmark" href="./" aria-label="DesignKit home"><span class="brand-symbol" aria-hidden="true"><i></i><i></i><i></i></span>DesignKit</a>
+    <nav aria-label="Sections"><a class="guide-link" href="./">Scan a website</a></nav>
+  </header>
+  <main>
+    <section class="research-hero" aria-labelledby="guide-title">
+      <div class="research-intro">
+        <h1 id="guide-title">How DesignKit works</h1>
+        <p class="research-description">Ever saved a website and forgotten what you liked about it? DesignKit lets you collect the exact color, type, or detail that caught your eye.</p>
+      </div>
+      <figure class="guide-example">
+        <fieldset class="guide-device">
+          <legend class="sr-only">Bootstrap preview size</legend>
+          <label><input type="radio" name="device" value="desktop" checked><span>Desktop</span></label>
+          <label><input type="radio" name="device" value="mobile"><span>Mobile</span></label>
+        </fieldset>
+        <div class="guide-stage">
+          <img class="guide-desktop" src="gallery/previews/bootstrap.jpg" width="640" height="436" alt="Bootstrap’s desktop homepage with a horizontal navigation bar above the main heading.">
+          <img class="guide-mobile" src="gallery/previews/bootstrap-mobile.jpg" width="390" height="844" alt="Bootstrap’s mobile homepage with the main heading wrapped across several lines.">
+        </div>
+        <figcaption><a href="./?sheet=bootstrap">Explore the Bootstrap sheet</a></figcaption>
+      </figure>
+    </section>
+    <section class="guide-steps" aria-label="Using DesignKit">
+      <div>
+        <h2>Scan a page</h2>
+        <p>Paste a public link. DesignKit takes desktop and mobile screenshots and collects the colors, fonts, and logos it finds.</p>
+      </div>
+      <div>
+        <h2>See the evidence</h2>
+        <p>Click a swatch or type sample to find its source. With AI notes on, one analyst studies color and type, another studies layout, and a reviewer checks each note against the measurements.</p>
+      </div>
+      <div>
+        <h2>Keep what you like</h2>
+        <p>Save a font, pick a block, or trace a cutout. My board keeps your picks in this browser with their sources and your notes.</p>
+      </div>
+    </section>
+  </main>
+  <script type="module">
+    const devices = document.querySelector('.guide-device');
+    const narrowScreen = matchMedia('(max-width:750px)');
+    function matchScreen() {
+      const device = narrowScreen.matches ? 'mobile' : 'desktop';
+      devices.querySelector('input[value="' + device + '"]').checked = true;
+    }
+    matchScreen();
+    narrowScreen.addEventListener('change', matchScreen);
+    devices.addEventListener('change', () => narrowScreen.removeEventListener('change', matchScreen), {once:true});
+  </script>
+</body>
+</html>

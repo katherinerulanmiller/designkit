@@ -18,6 +18,7 @@ const boardUrl = hosting === 'pages' ? 'https://katherinerulanmiller.github.io/d
 await fs.writeFile(path.join(target,'designkit-clipper.zip'), await packageClipper(boardUrl));
 const html = await fs.readFile(path.join(source,'index.html'),'utf8');
 await fs.writeFile(path.join(target,'index.html'), html.replace('<html lang="en">',`<html lang="en" data-hosting="${hosting}">`));
+await fs.copyFile(path.join(source, 'how-it-works.html'), path.join(target, 'how-it-works.html'));
 await fs.cp(path.join(source,'gallery'),path.join(target,'gallery'),{recursive:true});
 await fs.mkdir(path.join(target,'examples'),{recursive:true});
 for(const name of ['risd-vision.json','openstreetmap-vision.json']) {
