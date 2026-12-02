@@ -779,19 +779,43 @@ function renderWebsiteReference(pages, { example, warnings = [], unavailableView
     ({ source, label, device, viewport, preview, reference: {
       ...reference, fonts: reference.fonts.map(font => ({ ...font, rendered: renderedFontNames(font) })),
     } }));
-  $('figma-download').hidden = !exportPages.length;
-  $('figma-menu').open = false;
+  const exportButton = $('figma-download'), exportStatus = $('figma-status');
+  const kit = { format: 'designkit/1', example: Boolean(example), pages: exportPages };
+  exportButton.hidden = !exportPages.length;
+  exportButton.disabled = false;
+  exportStatus.textContent = '';
+  for (const menu of document.querySelectorAll('#figma-menu, #figma-menu details')) menu.open = false;
   $('figma-menu').hidden = !exportPages.length;
-  $('figma-download').onclick = () => {
-    if (!exportPages.length) return;
-    const kit = { format: 'designkit/1', example: Boolean(example), pages: exportPages };
-    const href = URL.createObjectURL(new Blob([JSON.stringify(kit)], { type: 'application/json' }));
-    const download = el('a', { href, download: new URL(exportPages[0].source).hostname + '.designkit.json' });
+  $('google-figma-example').hidden = !exportPages.some(p => !example && ['google.com','www.google.com'].includes(new URL(p.source).hostname));
+
+  function downloadKit(blob, suffix) {
+    const href = URL.createObjectURL(blob);
+    const download = el('a', { href, download: new URL(exportPages[0].source).hostname + suffix });
     document.body.append(download);
     download.click();
     download.remove();
-    setTimeout(() => URL.revokeObjectURL(href), 1000);
-  };
+    setTimeout(() => URL.revokeObjectURL(href), 60000);
+  }
+  $('figma-data').onclick = () => downloadKit(new Blob([JSON.stringify(kit)], {type:'application/json'}), '.designkit.json');
+  async function exportFigma() {
+    exportButton.disabled = true;
+    exportStatus.textContent = 'Preparing file…';
+    try {
+      const {createFigmaFile} = await import('./figma-writer.js');
+      const {bytes, missing} = await createFigmaFile(kit);
+      if (exportButton.onclick !== exportFigma) return;
+      downloadKit(new Blob([bytes], {type:'application/octet-stream'}), '.fig');
+      exportStatus.textContent = missing
+        ? 'File ready. ' + missing + (missing === 1 ? ' image was' : ' images were') + ' unavailable. Drag the file into Figma Drafts.'
+        : 'Drag the downloaded file into Figma Drafts.';
+    } catch (error) {
+      if (exportButton.onclick === exportFigma) exportStatus.textContent = 'The file could not be created. Try the download again.';
+      console.error('Figma export failed', error);
+    } finally {
+      if (exportButton.onclick === exportFigma) exportButton.disabled = false;
+    }
+  }
+  exportButton.onclick = exportFigma;
   $('website-reference').replaceChildren(...sheets);
   viewportSelect.replaceChildren(...tabs);
   const devices = $('sheet-devices');
