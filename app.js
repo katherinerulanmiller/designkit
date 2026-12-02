@@ -1,3 +1,4 @@
+import {agentRoles, readScan, reviewProgress, reviewSummary, stepDescription} from './review-progress.js';
 import { typeActions } from './type-inspector.js';
 import { detailPicker } from './pick-detail.js';
 import { personalBoard } from './personal-board.js';
@@ -89,7 +90,7 @@ const el = (tag, props = {}, ...kids) => {
     else if (k.startsWith('on')) n.addEventListener(k.slice(2), v);
     else n.setAttribute(k, v);
   }
-  kids.flat().forEach((c) => c != null && n.append(c.nodeType ? c : document.createTextNode(String(c))));
+  kids.flat().forEach((c) => c != null && c !== false && n.append(c.nodeType ? c : document.createTextNode(String(c))));
   return n;
 };
 
@@ -464,15 +465,13 @@ async function loadGallery() {
   const catalog = await response.json();
   const link = ({slug, name}) => el('a', {href:'?sheet=' + encodeURIComponent(slug),
     'aria-current':slug === savedSheet ? 'page' : null}, name);
-  const tiles = catalog.map(({slug, name, url, palette}) => {
-    const host = new URL(url).hostname.replace(/^www\./, '');
+  const tiles = catalog.map(({slug, name, palette}) => {
     const colors = (palette || []).filter(hex => /^#[a-f0-9]{6}$/i.test(hex));
     return el('a', {class:'library-sheet', href:'?sheet=' + encodeURIComponent(slug), 'aria-label':name},
       el('div', {class:'library-preview', style:'--tint:' + (colors[0] || '#888888')},
         el('img', {src:'gallery/previews/' + encodeURIComponent(slug) + '.jpg', alt:'', width:640, height:436, loading:'lazy'})),
       el('div', {class:'library-meta'}, el('strong', {}, name),
-        el('span', {class:'library-colors', 'aria-hidden':'true'}, ...colors.map(color => el('i', {style:'background:' + color})))),
-      el('small', {}, host));
+        el('span', {class:'library-colors', 'aria-hidden':'true'}, ...colors.map(color => el('i', {style:'background:' + color})))));
   });
   const toggle = $('gallery-toggle');
   function showSheets(all) {
@@ -677,7 +676,7 @@ function sheetType(page, siblings, showEvidence, example, inspectHeading) {
     return el('div', {class:'sheet-face'},
       el('div', {class:'face-head'}, el('div', {}, el('small', {}, isStack ? 'Declared in CSS' : group.source), el('h3', {}, title)),
         sample && el('img', {src:sample.specimen, alt:sample.role + ' type specimen'})),
-      isStack && group.names.length > 1 ? el('p', {class:'stack-names'}, group.names.join(', ')) : null,
+      isStack && group.names.length > 1 ? el('details', {class:'stack-names'}, el('summary',{},'Font stack'), group.names.join(', ')) : null,
       el('ul', {}, ...rows));
   });
   const headingSizes = siblings.flatMap(p => {
@@ -696,11 +695,18 @@ function sheetCaptures(siblings, selected, choose, warnings) {
   const captures = siblings.filter(p => p.preview || p.screenshot).map(p => {
     const device = p.device || 'Desktop';
     const dimensions = p.viewport ? p.viewport.width + ' × ' + p.viewport.height : '';
-    const warning = warnings.find(w => w.startsWith(p.label + ' · ' + device + ':') && w.includes('animated artwork'));
+    const viewWarnings = warnings.filter(w => w.startsWith(p.label + ' · ' + device + ':'));
+    const missingImages = viewWarnings.some(w => w.includes('some visible images did not load'));
+    const missingPoster = viewWarnings.some(w => w.includes('the video poster did not load'));
+    const missingAnimation = viewWarnings.some(w => w.includes('animated artwork'));
     return el('figure', {class:'site-capture', 'data-device':device},
       el('div', {class:'capture-caption'}, el('h3', {}, device), el('small', {}, dimensions),
         imageDownload(p.screenshot || p.preview, assetName(p) + '-screenshot', p.screenshot ? 'Download screenshot' : 'Download viewport')),
-      warning && el('p', {class:'hint'}, 'Animated artwork may be missing from this screenshot.'),
+      missingImages && el('p', {class:'hint'}, 'Some images from the original page did not load.'),
+      p.captureSource?.kind === 'homepage-video-still' && el('p', {class:'hint'}, 'Still from the homepage video.'),
+      p.captureSource?.kind === 'matched-publisher-poster' && el('p', {class:'hint'}, 'Live page with a saved copy of its video still.'),
+      missingPoster && el('p', {class:'hint'}, 'The original video preview could not load.'),
+      missingAnimation && el('p', {class:'hint'}, 'Animated artwork may be missing from this screenshot.'),
       el('button', {type:'button', class:'capture-choice', 'aria-label':device + ' capture',
         'aria-pressed':String(p === selected), onclick:() => choose(p)},
         el('img', {src:p.preview || p.screenshot, alt:device + ' capture of ' + new URL(p.source).hostname})));
@@ -775,8 +781,8 @@ function renderWebsiteReference(pages, { example, warnings = [], unavailableView
         (preview || screenshot) ? el('div', { class: 'reference-capture', tabindex: '0', 'aria-label': `Scrollable ${label.toLowerCase()} screenshot` },
           renderImage(screenshot || preview, `Screenshot of ${source}`)) : el('p', { class: 'hint' }, 'A screenshot was unavailable for this page.'))));
   });
-  const exportPages = pages.filter(page => page.reference).map(({ source, label, device, viewport, preview, reference }) =>
-    ({ source, label, device, viewport, preview, reference: {
+  const exportPages = pages.filter(page => page.reference).map(({ source, label, device, viewport, preview, captureSource, reference }) =>
+    ({ source, label, device, viewport, preview, captureSource, reference: {
       ...reference, fonts: reference.fonts.map(font => ({ ...font, rendered: renderedFontNames(font) })),
     } }));
   const exportButton = $('figma-download'), exportStatus = $('figma-status');
@@ -830,6 +836,7 @@ function renderWebsiteReference(pages, { example, warnings = [], unavailableView
     const pick = !example && detailPicker(selected, el, board);
     $('pick-detail').hidden = !pick;
     $('pick-detail').onclick = pick || null;
+    $('sheet-kind').hidden = !example;
     $('sheet-kind').textContent = example ? 'Fictional brand sheet' : 'Brand sheet';
     $('sheet-title').textContent = selected.reference.title || hostname;
     const sourceItems = [];
@@ -899,12 +906,15 @@ async function openWebsiteScan(endpoint, data, research = false) {
     scoutAttempted = true;
     goTo('findings');
   }
-  status.textContent = savedSheet !== null ? 'Opening saved sheet…' : data?.review ? 'Capturing both views, then checking AI design notes…' : 'Scanning desktop and mobile…';
+  status.textContent = savedSheet !== null ? 'Opening saved sheet…' : 'Measuring desktop and mobile…';
   try {
     const response = await fetch(endpoint, data ? {
-      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data),
+      method: 'POST', headers: { 'Content-Type':'application/json', ...(data.review ? {Accept:'application/x-ndjson'} : {}) }, body: JSON.stringify(data),
     } : undefined);
-    const body = await response.json();
+    const body = await readScan(response, agents => {
+      const message = reviewProgress(agents);
+      if (status.textContent !== message) status.textContent = message;
+    });
     if (!response.ok) throw Object.assign(new Error(body.error?.message || 'The website could not be inspected.'), {code:body.error?.code});
     status.textContent = research || body.example || body.publicReference ? 'Reference sheet ready.' : [body.findings.length ? 'Review and keep the website findings you want to use.' :
       'No website branding was found.', ...body.warnings].join(' ');
@@ -924,36 +934,21 @@ async function openWebsiteScan(endpoint, data, research = false) {
     $('analyze-website').hidden = !activeWebsiteScan;
     $('analyze-website').disabled = false;
     $('reference-use').hidden = Boolean(publishedGallery || body.example || body.publicReference);
-    $('show-design-notes').hidden = !(publishedGallery && body.analysis);
-    $('reference-analysis').hidden = true;
+    const showNotes = publishedGallery && Boolean(body.analysis || data?.review);
+    $('show-design-notes').hidden = !showNotes;
+    setReviewOpen(showNotes && (savedSheet === null || location.hash === '#notes'));
+    $('website-run').hidden = true;
+    $('review-messages').replaceChildren();
     $('reference-claims').replaceChildren();
     $('earlier-review').hidden = true;
     $('earlier-review').open = false;
     renderWithheld();
     const available = renderWebsiteReference(body.pages, body);
     if (publishedGallery && body.analysis) {
-      $('reference-analysis').hidden = false;
-      const decisions = body.analysis.decisions;
-      if (savedSheet !== null && Array.isArray(decisions)) {
-        const count = verdict => decisions.filter(item => item.verdict === verdict).length;
-        const counts = [count('approved') + ' approved', count('rejected') + ' rejected'];
-        if (count('unreviewed')) counts.push(count('unreviewed') + ' unreviewed');
-        $('show-design-notes').textContent = 'Reviewer decisions';
-        $('reference-analysis-status').textContent = 'Saved review · ' + counts.join(' · ');
-      } else {
-        $('reference-analysis-status').textContent = 'Reviewed brand observations · Captured ' + body.date;
-      }
-      renderWithheld(body.analysis.decisions);
-      const agents = body.analysis.agents;
-      $('website-run').hidden = !Array.isArray(agents);
-      if (Array.isArray(agents)) {
-        $('website-run').open = false;
-        $('reference-timeline').replaceChildren(...agents.map(agent =>
-          el('li', {}, agent.agent + ' · ' + agent.status + (Number.isFinite(agent.ms) ? ' · ' + (agent.ms / 1000).toFixed(1) + ' s' : ''))));
-        $('reference-timeline').hidden = false;
-        const captureDate = savedSheet !== null && body.date ? ' Captured ' + body.date + ' (UTC).' : '';
-        $('website-usage').textContent = body.analysis.approved + ' of ' + body.analysis.proposed + ' proposed observations published.' + captureDate;
-      }
+      const {decisions, agents, notes} = body.analysis;
+      $('reference-analysis-status').textContent = Array.isArray(decisions) ?
+        reviewSummary(decisions, savedSheet !== null) : 'Saved notes';
+      renderAgentRun(agents, decisions, notes);
       const earlier = savedSheet !== null && body.earlierReview;
       if (earlier) {
         const detail = $('earlier-review');
@@ -962,7 +957,9 @@ async function openWebsiteScan(endpoint, data, research = false) {
           el('a', {href:earlier.image, target:'_blank', rel:'noopener'}, 'View the earlier review'));
         detail.hidden = false;
       }
-      $('reference-claims').replaceChildren(...(body.analysis.notes || []).map(note => el('p', {class:'hint'}, note)), ...claimCards(body.analysis.claims));
+      $('reference-claims').replaceChildren(...claimCards(body.analysis.claims));
+    } else if (showNotes) {
+      $('reference-analysis-status').textContent='AI notes are unavailable for this scan.';
     }
     if (research && !available) status.textContent = 'No design evidence was available for this website.';
     const atSource = research ? !$('view-research').hidden :
@@ -1004,7 +1001,11 @@ $('sheet-question-form').addEventListener('submit', event => {
   const question = $('sheet-question-input').value.trim();
   if (question) runWebsiteAnalysis(question);
 });
-$('show-design-notes').addEventListener('click', () => $('reference-analysis-status').focus());
+function setReviewOpen(open) {
+  $('reference-analysis').hidden = !open;
+  $('show-design-notes').setAttribute('aria-expanded',String(open));
+}
+$('show-design-notes').addEventListener('click', () => setReviewOpen($('reference-analysis').hidden));
 $('analyze-website').addEventListener('click', () => runWebsiteAnalysis());
 
 function renderWithheld(decisions = []) {
@@ -1015,13 +1016,35 @@ function renderWithheld(decisions = []) {
     el('li', {}, `${item.verdict === 'rejected' ? 'Rejected' : 'Unreviewed'} · ${item.title}`)));
 }
 
+function renderAgentRun(agents, decisions, notes = [], usage = '') {
+  const rows = (agents || []).map(step => el('li', {}, stepDescription(step, decisions),
+    Number.isFinite(step.ms) ? el('small',{}, (step.ms / 1000).toFixed(1)+' s') : null));
+  $('reference-timeline').replaceChildren(...rows);
+  $('reference-timeline').hidden = !rows.length;
+  $('review-messages').replaceChildren(...notes.map(note => el('p',{class:'hint'},note)));
+  $('website-usage').textContent = usage;
+  renderWithheld(decisions);
+  $('website-run').hidden = !(rows.length || notes.length || usage || !$('website-withheld').hidden);
+  $('website-run').open = false;
+}
+
 function claimCards(claims) {
-  return claims.map(claim => el('article', { class: 'reference-claim' }, claim.agent ? el('small', {class:'hint'}, claim.agent) : null, el('h3', {}, claim.title), el('p', {}, claim.explanation),
-          ...claim.evidenceIds.map((id, index) => {
-            const target = websiteEvidence.get(id);
-            const label = target ? [target.page.label, target.page.device, target.item.label].filter(Boolean).join(' · ') : 'Evidence ' + (index + 1);
-            return el('button', { type: 'button', class: 'link', onclick: () => revealWebsiteEvidence?.(id) }, label);
-          })));
+  const groups = new Map();
+  for (const claim of claims) {
+    const agent = agentRoles[claim.agent] || claim.agent || 'Observations';
+    if (!groups.has(agent)) groups.set(agent,[]);
+    const targets = claim.evidenceIds.map(id => websiteEvidence.get(id)).filter(Boolean);
+    const citations = targets.map(({page,item}) => {
+      const view = [page.label === 'Home' ? '' : page.label, page.device].filter(Boolean).join(' · ');
+      const full = [view,item.label].filter(Boolean).join(' · ');
+      const unique = targets.filter(t=>t.page===page).length===1;
+      return el('button',{type:'button',class:'link',title:full,'aria-label':'Show evidence: '+full,
+        onclick:()=>revealWebsiteEvidence?.(item.id)}, unique && view ? view : full);
+    });
+    groups.get(agent).push(el('article',{class:'reference-claim'},el('h4',{},claim.title),
+      el('p',{},claim.explanation),citations.length ? el('div',{class:'note-sources'},el('small',{},'Evidence'),...citations) : null));
+  }
+  return [...groups].map(([agent,rows]) => el('section',{class:'agent-findings'},el('h3',{},agent),...rows));
 }
 
 async function runWebsiteAnalysis(question = '') {
@@ -1035,8 +1058,10 @@ async function runWebsiteAnalysis(question = '') {
   $('sheet-question-submit').disabled = true;
   $('website-usage').textContent = '';
   renderWithheld();
+  $('website-run').hidden = false;
   $('website-run').open = true;
-  $('reference-analysis').hidden = false;
+  $('review-messages').replaceChildren();
+  setReviewOpen(true);
   claims.replaceChildren();
   renderPipeline([], timeline);
   status.textContent = 'Reading the measured evidence…';
@@ -1055,11 +1080,14 @@ async function runWebsiteAnalysis(question = '') {
       if (!response.ok) throw new Error('The analysis status is unavailable.');
       const job = await response.json();
       if (activeWebsiteScan !== scanId) return;
-      renderPipeline(job.timeline, timeline);
-      if (!job.done) continue;
+      if (!job.done) {
+        renderPipeline(job.timeline, timeline);
+        if (!question && job.timeline?.length) status.textContent = reviewProgress(job.timeline);
+        continue;
+      }
       if (job.error) throw new Error(job.error.message);
       status.textContent = question ? 'Your question: ' + question :
-        (job.result.claims.length ? 'Reviewed design observations' : 'No reviewed design observations are available.');
+        reviewSummary(job.result.decisions || [], false);
       $('website-run').open = false;
       if (question) {
         const form = $('sheet-question-form');
@@ -1069,14 +1097,16 @@ async function runWebsiteAnalysis(question = '') {
         if (focusResult) status.focus();
       }
       const usage = job.result.usage;
+      let usageText = '';
       if (usage) {
         const parts = [queued.reused ? 'Reused run' : 'Hopscotch', usage.calls + (usage.calls === 1 ? ' call' : ' calls'),
           (usage.ms / 1000).toFixed(1) + ' s'];
         if (usage.inputTokens !== null && usage.outputTokens !== null) parts.push(usage.inputTokens + ' tokens in', usage.outputTokens + ' out');
-        $('website-usage').textContent = parts.join(' · ');
+        usageText = parts.join(' · ');
       }
-      renderWithheld(job.result.decisions);
-      claims.replaceChildren(...job.result.notes.map(note => el('p', { class: 'hint' }, note)), ...claimCards(job.result.claims));
+      renderAgentRun(job.timeline, job.result.decisions, job.result.notes, usageText);
+      if (question && !job.result.claims.length) status.textContent = 'No supported answer for this question.';
+      claims.replaceChildren(...claimCards(job.result.claims));
       return;
     }
     if (activeWebsiteScan === scanId) status.textContent = 'The analysis is still running. The measured sheet is ready.';

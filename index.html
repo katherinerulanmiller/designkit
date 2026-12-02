@@ -30,18 +30,21 @@
       <div class="research-hero">
         <div class="research-intro">
           <h1 id="research-title">Websites, <br>unpacked.</h1>
-          <p class="research-description">Collect the colors, type, and details you love from real websites.</p>
+          <p class="research-description">Collect design details from websites you love.</p>
           <form id="research-form" novalidate>
             <label class="sr-only" for="research-url">Website URL</label>
             <div class="research-entry">
               <input id="research-url" type="url" required maxlength="1000" placeholder="Paste a website URL" autocomplete="url" autocapitalize="none" spellcheck="false">
               <button id="research-submit" class="primary" type="submit">Extract</button>
             </div>
-            <label id="review-opt-in" title="Send measured website styles to the AI reviewer" hidden><input id="review-scan" type="checkbox"> Include AI notes</label>
+            <label id="review-opt-in" hidden>
+              <input id="review-scan" type="checkbox" aria-labelledby="review-label" aria-describedby="review-help">
+              <span><span id="review-label">Add AI design notes</span><small id="review-help">One analyst picks colors and type. Another reads layout. A reviewer checks each note.</small></span>
+            </label>
           </form>
           <p id="research-status" role="status"></p>
           <details class="screenshot-option" id="local-shot-option"><summary>Use screenshots instead</summary>
-            <p class="hint">Add a desktop or mobile screenshot to sample its colors on this device.</p>
+            <p class="hint">Sample colors on your device.</p>
             <div class="shot-pair">
           <div><label class="upload-tile" for="local-shot">
             <span class="upload-view">Desktop</span><span class="upload-action"><i aria-hidden="true">+</i><span>Add screenshot</span></span>
@@ -65,7 +68,7 @@
               </div>
             </div>
           </div>
-          <div class="featured-caption"><span>Featured sheet</span><strong>Open Google</strong></div>
+          <div class="featured-caption"><strong>Open Google</strong></div>
         </a>
       </div>
       <section id="sheet-library" tabindex="-1" aria-labelledby="library-title">
@@ -335,7 +338,7 @@
           <button type="button" id="figma-download">Download Figma file</button>
           <small id="figma-status" role="status"></small>
           <details id="figma-menu"><summary>How to open</summary><div class="figma-options">
-            <p>Open Figma, go to Drafts, and drag in the .fig file. Open the imported file to edit the boards or reuse a component.</p>
+            <p>Drag the .fig file into Figma Drafts.</p>
             <a href="https://www.figma.com/files/drafts" target="_blank" rel="noopener noreferrer">Open Figma Drafts ↗</a>
             <a id="google-figma-example" href="https://www.figma.com/design/63NFDt6805HXqCoR1gHcak/Google-DesignKit?node-id=1-11" target="_blank" rel="noopener noreferrer" hidden>See the original Google Figma example ↗</a>
             <details><summary>Developer plugin</summary>
@@ -352,7 +355,7 @@
         <button type="button" id="pick-detail" class="plain-control" hidden>Pick a detail</button>
         <button type="button" id="ask-website" class="plain-control" aria-controls="sheet-question-form" aria-expanded="false" hidden>Ask this sheet</button>
         <button type="button" id="analyze-website" class="plain-control" hidden>Explain design</button>
-        <button type="button" id="show-design-notes" class="plain-control" aria-controls="reference-analysis" hidden>Design notes</button>
+        <button type="button" id="show-design-notes" class="plain-control" aria-controls="reference-analysis" aria-expanded="false" hidden>AI design notes</button>
         <button type="button" id="reference-use" class="plain-control">Use in brief</button>
       </div>
       <form id="sheet-question-form" class="sheet-question" hidden>
@@ -367,17 +370,19 @@
         </div>
         <small class="hint">Uses Hopscotch credits. Sends your question and measured values.</small>
       </form>
-      <div id="website-reference"></div>
       <section id="reference-analysis" class="k-section" aria-label="Website analysis" hidden>
+        <h2>AI design notes</h2>
         <p id="reference-analysis-status" role="status" tabindex="-1"></p>
-        <details id="website-run"><summary>Run details</summary>
+        <div id="reference-claims"></div>
+        <details id="website-run"><summary>What the agents did</summary>
           <ol id="reference-timeline" class="pipeline" hidden></ol>
           <p id="website-usage" class="hint"></p>
+          <div id="review-messages"></div>
           <ul id="website-withheld" class="hint" hidden></ul>
         </details>
-        <div id="reference-claims"></div>
         <details id="earlier-review" hidden></details>
       </section>
+      <div id="website-reference"></div>
       <nav id="showcase-sheets" aria-label="Saved brand sheets" hidden></nav>
     </section>
 
