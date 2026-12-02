@@ -17,14 +17,25 @@ export function intersection(box, frame) {
   return w > 0 && h > 0 ? {x:x-fx, y:y-fy, w, h} : null;
 }
 
-export function cropImage(image, frame, region) {
+export function cropImage(image, frame, region, outline) {
   const {x, y, w, h} = region;
   const sx = image.naturalWidth / frame.box[2], sy = image.naturalHeight / frame.box[3];
   const scale = Math.min(1, 900 / (w*sx), 540 / (h*sy));
   const canvas = document.createElement('canvas');
   canvas.width = Math.max(1, Math.round(w*sx*scale));
   canvas.height = Math.max(1, Math.round(h*sy*scale));
-  canvas.getContext('2d').drawImage(image, x*sx, y*sy, w*sx, h*sy, 0, 0, canvas.width, canvas.height);
+  const ctx = canvas.getContext('2d');
+  if (outline) {
+    ctx.beginPath();
+    for (const [i, [px,py]] of outline.entries()) {
+      const cx = (px-x)*canvas.width/w, cy = (py-y)*canvas.height/h;
+      if (i === 0) ctx.moveTo(cx,cy);
+      else ctx.lineTo(cx,cy);
+    }
+    ctx.closePath();
+    ctx.clip('evenodd');
+  }
+  ctx.drawImage(image, x*sx, y*sy, w*sx, h*sy, 0, 0, canvas.width, canvas.height);
   return canvas.toDataURL('image/png');
 }
 

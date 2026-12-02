@@ -87,13 +87,52 @@ export function personalBoard(el) {
     };
     return button;
   }
+  function noteEditor(pin) {
+    const name = pin.note ? 'Edit note' : 'Add a note';
+    const open = el('button', {type:'button',class:'pin-note-link','data-note-id':pin.id,
+      'aria-label':name+' for '+pin.title,'aria-expanded':'false'},name);
+    const input = el('textarea', {rows:2,maxlength:240,'aria-label':'What caught your eye?',placeholder:'What caught your eye?'});
+    const cancel = el('button',{type:'button',class:'pin-note-link'},'Cancel');
+    const save = el('button',{type:'submit',class:'pin-note-link'},'Save note');
+    const form = el('form',{class:'pin-note-form',hidden:''},input,save,cancel);
+    open.onclick = () => {
+      open.hidden=true;
+      open.setAttribute('aria-expanded','true');
+      form.hidden=false;
+      input.value=pin.note || '';
+      input.focus();
+    };
+    cancel.onclick = () => {
+      open.hidden=false;
+      open.setAttribute('aria-expanded','false');
+      form.hidden=true;
+      open.focus();
+    };
+    form.onsubmit = async e => {
+      e.preventDefault();
+      const note=input.value.trim();
+      save.disabled=true;
+      try {
+        await access('readwrite', store => {
+          const request=store.get(pin.id);
+          request.onsuccess=()=>{if(request.result) store.put({...request.result,note});};
+          return request;
+        });
+        await refresh();
+        channel?.postMessage('refresh');
+        const next=[...grid.querySelectorAll('[data-note-id]')].find(button=>button.dataset.noteId===pin.id);
+        (next || search).focus();
+      } catch { save.disabled=false; unavailable(); }
+    };
+    return el('div',{class:'pin-notes'},pin.note && el('p',{class:'pin-note-text'},pin.note),open,form);
+  }
   function render() {
     const words = search.value.trim().toLowerCase().split(/\s+/).filter(Boolean);
     const pins = [...items.values()].filter(pin => {
-      const haystack = [pin.title, pin.detail, pin.site, pin.source, pin.device, pin.kind, pin.page].join(' ').toLowerCase();
+      const haystack = [pin.title, pin.detail, pin.site, pin.source, pin.device, pin.kind, pin.page, pin.note].join(' ').toLowerCase();
       return words.every(word => haystack.includes(word));
     }).sort((a,b) => b.savedAt - a.savedAt);
-    status.textContent = !items.size ? 'Save a color, font, or logo from a website sheet to start your board.' :
+    status.textContent = !items.size ? 'Save a color, a block, or a cutout from a sheet to start your board.' :
       !pins.length ? 'No matching saves. Try a site, color, or font name.' :
       pins.length + (pins.length === 1 ? ' saved item' : ' saved items');
     grid.replaceChildren(...pins.map(pin => {
@@ -108,8 +147,9 @@ export function personalBoard(el) {
       };
       return el('article', {class:'board-pin'}, el('div', {class:'pin-stage',style:pin.backdrop || null}, visual),
         el('small', {}, pin.kind + ' · ' + pin.device), el('h3', {}, pin.title),
-        el('p', {}, pin.detail), pin.dimensions ? el('small', {}, pin.dimensions) : null, el('footer', {}, el('a', {href:pin.source,target:'_blank',rel:'noopener noreferrer'},
-          new URL(pin.source).hostname.replace(/^www\./,'')),remove));
+        pin.detail && el('p', {}, pin.detail), noteEditor(pin), pin.dimensions ? el('small', {}, pin.dimensions) : null, el('footer', {}, el('a', {href:pin.source,target:'_blank',rel:'noopener noreferrer'},
+          new URL(pin.source).hostname.replace(/^www\./,'')),pin.kind === 'Cutout' && pin.image ?
+          el('a',{href:pin.image,download:new URL(pin.source).hostname+'-cutout.png','aria-label':'Download cutout PNG'},'Download PNG') : null,remove));
     }));
   }
   opener.onclick = () => {
