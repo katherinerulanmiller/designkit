@@ -1,4 +1,4 @@
-import {agentRoles, readScan, reviewProgress, reviewSummary, stepDescription} from './review-progress.js';
+import {agentRoles, readScan, reviewProgress, scanMilestone, reviewSummary, stepDescription} from './review-progress.js';
 import { typeActions } from './type-inspector.js';
 import { detailPicker } from './pick-detail.js';
 import { personalBoard } from './personal-board.js';
@@ -898,6 +898,12 @@ async function openWebsiteScan(endpoint, data, research = false) {
   const researchButtons = [$('research-submit'), ...$('other-sites').querySelectorAll('button')];
   researchButtons.forEach(control => { control.disabled = true; });
   const status = research ? $('research-status') : $('site-scout-status');
+  const progress = research && savedSheet === null ? $('scan-progress') : null;
+  if (progress) {
+    progress.removeAttribute('aria-valuenow');
+    progress.removeAttribute('aria-valuetext');
+    progress.hidden = false;
+  }
   button.disabled = true;
   exampleButton.disabled = true;
   if (!research) {
@@ -913,6 +919,10 @@ async function openWebsiteScan(endpoint, data, research = false) {
     } : undefined);
     const body = await readScan(response, agents => {
       const message = reviewProgress(agents);
+      if (progress) {
+        progress.setAttribute('aria-valuenow', String(scanMilestone(agents)));
+        progress.setAttribute('aria-valuetext', message);
+      }
       if (status.textContent !== message) status.textContent = message;
     });
     if (!response.ok) throw Object.assign(new Error(body.error?.message || 'The website could not be inspected.'), {code:body.error?.code});
@@ -964,6 +974,10 @@ async function openWebsiteScan(endpoint, data, research = false) {
     if (research && !available) status.textContent = 'No design evidence was available for this website.';
     const atSource = research ? !$('view-research').hidden :
       state.intake === 'quick' && state.step === 'findings' && !$('view-brief').hidden;
+    if (available && progress) {
+      progress.setAttribute('aria-valuenow', '4');
+      progress.setAttribute('aria-valuetext', 'Sheet ready');
+    }
     if (available && atSource) {
       setView('reference');
       if (research) status.textContent = '';
@@ -978,6 +992,7 @@ async function openWebsiteScan(endpoint, data, research = false) {
       }
     }
   } finally {
+    if (progress) progress.hidden = true;
     button.disabled = false;
     exampleButton.disabled = false;
     researchButtons.forEach(control => { control.disabled = false; });

@@ -733,6 +733,16 @@ body.on-home { --line:#dedee2; --muted:#56545d; --home-width:1120px; --gutter:cl
 #review-scan::before { content:''; position:absolute; top:2px; left:2px; width:10px; height:10px; border-radius:50%; background:#686570; }
 #review-scan:checked { background:#5b3b9c; border-color:#5b3b9c; }
 #review-scan:checked::before { background:white; transform:translateX(11px); }
+#scan-progress { height:4px; margin-top:12px; overflow:hidden; border-radius:2px; background:#e8e4ed; }
+#scan-progress::before { content:""; display:block; height:100%; border-radius:inherit; background:#654795; }
+#scan-progress:not([aria-valuenow])::before { width:34%; animation:scan-sweep 1.45s ease-in-out infinite alternate; }
+#scan-progress[aria-valuenow="1"]::before { width:25%; }
+#scan-progress[aria-valuenow="2"]::before { width:50%; }
+#scan-progress[aria-valuenow="3"]::before { width:75%; }
+#scan-progress[aria-valuenow="4"]::before { width:100%; }
+@keyframes scan-sweep { from { transform:translateX(0); } to { transform:translateX(194%); } }
+@media (prefers-reduced-motion:reduce) { #scan-progress:not([aria-valuenow])::before { animation:none; } }
+@media (forced-colors:active) { #scan-progress { border:1px solid CanvasText; } #scan-progress::before { background:Highlight; forced-color-adjust:none; } }
 #research-status { margin:12px 0 0; color:var(--muted); }
 #research-status:empty, #gallery-status:empty { display:none; }
 #local-shot-option { margin:6px 0 0; }
