@@ -469,9 +469,10 @@ async function loadGallery() {
     const colors = (palette || []).filter(hex => /^#[a-f0-9]{6}$/i.test(hex));
     return el('a', {class:'library-sheet', href:'?sheet=' + encodeURIComponent(slug), 'aria-label':name},
       el('div', {class:'library-preview', style:'--tint:' + (colors[0] || '#888888')},
-        el('img', {src:'gallery/previews/' + encodeURIComponent(slug) + '.jpg', alt:'', width:640, height:436, loading:'lazy'})),
-      el('div', {class:'library-meta'}, el('strong', {}, name),
-        el('span', {class:'library-colors', 'aria-hidden':'true'}, ...colors.map(color => el('i', {style:'background:' + color})))));
+        el('img', {src:'gallery/previews/' + encodeURIComponent(slug) + '.jpg', alt:'', width:640, height:436, loading:'lazy'}),
+        colors.length > 0 && el('span', {class:'library-colors', 'aria-hidden':'true'}, ...colors.map(color =>
+          el('span', {class:'library-chip', style:'--swatch:' + color}, el('i'), el('code', {}, color))))),
+      el('div', {class:'library-meta'}, el('strong', {}, name)));
   });
   const toggle = $('gallery-toggle');
   function showSheets(all) {
