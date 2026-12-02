@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=1.6">
+  <link rel="stylesheet" href="styles.css?v=1.7">
 </head>
 <body>
   <header class="topbar">
@@ -58,19 +58,23 @@
         </div>
           </details>
         </div>
-        <a class="featured-sheet" href="?sheet=google" aria-label="Open Google's saved brand sheet">
-          <div class="specimen-stage" aria-hidden="true">
-            <div class="specimen-back"><img src="gallery/previews/google.jpg" alt=""></div>
-            <div class="specimen-paper">
-              <div class="specimen-head"><span>Brand sheet</span><span>google.com</span></div>
-              <div class="specimen-mark"><img src="gallery/previews/google-mark.png" alt=""></div>
-              <div class="specimen-inks">
-                <span style="--swatch:#3186FF">3186FF</span><span style="--swatch:#FC413D">FC413D</span><span style="--swatch:#FFBE00">FFBE00</span><span style="--swatch:#00AF57">00AF57</span>
+        <div class="featured-sample">
+          <a class="featured-sheet" href="?sheet=google" aria-label="Open Google's saved brand sheet">
+            <div class="specimen-stage" id="google-preview" aria-hidden="true">
+              <div class="specimen-back"><img src="gallery/previews/google.jpg" alt=""></div>
+              <div class="specimen-paper">
+                <div class="specimen-head"><span>Brand sheet</span><span>google.com</span></div>
+                <div class="specimen-mark"><img src="gallery/previews/google-mark.png" alt=""></div>
+                <div class="specimen-inks">
+                  <span style="--swatch:#3186FF">3186FF</span><span style="--swatch:#FC413D">FC413D</span><span style="--swatch:#FFBE00">FFBE00</span><span style="--swatch:#00AF57">00AF57</span>
+                </div>
               </div>
+              <div class="specimen-type"><img src="gallery/previews/google-link-type.png" width="180" height="80" alt=""><small>Arial · link type</small></div>
             </div>
-          </div>
-          <div class="featured-caption"><strong>Open Google</strong></div>
-        </a>
+            <div class="featured-caption"><strong>Open Google</strong></div>
+          </a>
+          <button type="button" class="unpack-toggle" aria-controls="google-preview" aria-pressed="false" hidden>Unpack preview</button>
+        </div>
       </div>
       <section id="sheet-library" tabindex="-1" aria-labelledby="library-title">
         <div class="library-heading"><h2 id="library-title">Sheet library</h2>
@@ -474,6 +478,7 @@
     </section>
   </main>
 
-  <script type="module" src="app.js?v=1.5"></script>
+  <script type="module" src="preview-motion.js"></script>
+  <script type="module" src="app.js?v=1.7"></script>
 </body>
 </html>
